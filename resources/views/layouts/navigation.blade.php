@@ -64,9 +64,20 @@
 
             <div class="ind-nav-extra ms-lg-auto">
 
-                <a href="#" class="ind-nav-search" aria-label="Rechercher">
-                    <i class="bi bi-search"></i>
-                </a>
+
+                <form action="{{ route('search') }}" method="GET" class="ind-nav-search-form">
+                    <label for="indNavSearch" class="visually-hidden">
+                        Rechercher sur INDOCILE
+                    </label>
+
+                    <input id="indNavSearch" type="search" name="q" value="{{ request('q') }}"
+                        placeholder="CHERCHER..." aria-label="Rechercher sur INDOCILE">
+
+                    <button type="submit" aria-label="Lancer la recherche">
+                        <i class="bi bi-search"></i>
+                        <span>RECHERCHE</span>
+                    </button>
+                </form>
 
                 <span class="ind-nav-status">
                     <span class="ind-status-dot"></span>
