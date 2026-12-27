@@ -115,10 +115,12 @@
 
                             <div class="ind-account-menu-divider"></div>
 
-                            @if (auth()->user()->is_admin ?? false)
-                                <a class="dropdown-item" href="{{ url('/admin') }}">
+                            @if (auth()->user()->isAdmin())
+                                <a class="dropdown-item {{ request()->is('admin*') ? 'active' : '' }}"
+                                    href="{{ route('admin.dashboard') }}">
                                     <i class="bi bi-shield-lock"></i>
                                     Administration
+                                    <i class="bi bi-arrow-up-right ms-auto"></i>
                                 </a>
                             @endif
 
