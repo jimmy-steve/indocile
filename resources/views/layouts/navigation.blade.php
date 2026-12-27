@@ -60,16 +60,11 @@
                     </a>
                 </li>
 
-                <li class="nav-item">
-                    <a href="{{ url('/design') }}" class="nav-link {{ request()->is('design*') ? 'active' : '' }}">
-                        Design
-                    </a>
-                </li>
-
             </ul>
 
             <div class="ind-nav-extra ms-lg-auto">
-                <a href="#" aria-label="Rechercher">
+
+                <a href="#" class="ind-nav-search" aria-label="Rechercher">
                     <i class="bi bi-search"></i>
                 </a>
 
@@ -77,6 +72,117 @@
                     <span class="ind-status-dot"></span>
                     LE WEB EST À NOUS
                 </span>
+
+                {{-- ESPACE MEMBRE --}}
+                <div class="dropdown ind-account-dropdown">
+
+                    @auth
+
+                        <button class="ind-account-trigger" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+
+                            <span class="ind-account-avatar">
+                                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                            </span>
+
+                            <span class="ind-account-label">
+                                <small>ESPACE PERSONNEL</small>
+                                {{ auth()->user()->name }}
+                            </span>
+
+                            <i class="bi bi-chevron-down ind-account-chevron"></i>
+
+                        </button>
+
+                        <div class="dropdown-menu dropdown-menu-end ind-account-menu">
+
+                            <div class="ind-account-menu-heading">
+                                <span class="ind-menu-eyebrow">BIENVENUE DANS LE MOUVEMENT</span>
+                                <strong>{{ auth()->user()->name }}</strong>
+                                <span>MEMBRE INDOCILE</span>
+                            </div>
+
+                            <a class="dropdown-item" href="{{ route('profile.edit') }}">
+                                <i class="bi bi-person"></i>
+                                Mon profil
+                            </a>
+
+                            @if (Route::has('dashboard'))
+                                <a class="dropdown-item" href="{{ route('dashboard') }}">
+                                    <i class="bi bi-grid"></i>
+                                    Mon espace
+                                </a>
+                            @endif
+
+                            <div class="ind-account-menu-divider"></div>
+
+                            @if (auth()->user()->is_admin ?? false)
+                                <a class="dropdown-item" href="{{ url('/admin') }}">
+                                    <i class="bi bi-shield-lock"></i>
+                                    Administration
+                                </a>
+                            @endif
+
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+
+                                <button type="submit" class="dropdown-item ind-logout-item">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                    Déconnexion
+                                </button>
+                            </form>
+
+                        </div>
+                    @else
+                        <button class="ind-account-trigger ind-account-guest" type="button" data-bs-toggle="dropdown"
+                            aria-expanded="false">
+
+                            <span class="ind-account-avatar">
+                                <i class="bi bi-person"></i>
+                            </span>
+
+                            <span class="ind-account-label">
+                                <small>REJOIGNEZ LE MOUVEMENT</small>
+                                MON ESPACE
+                            </span>
+
+                            <i class="bi bi-chevron-down ind-account-chevron"></i>
+
+                        </button>
+
+                        <div class="dropdown-menu dropdown-menu-end ind-account-menu">
+
+                            <div class="ind-account-menu-heading">
+                                <span class="ind-menu-eyebrow">LE WEB EST À NOUS.</span>
+                                <strong>ENTREZ DANS LA COMMUNAUTÉ.</strong>
+                                <span>Un espace pour les esprits indépendants.</span>
+                            </div>
+
+                            <a class="dropdown-item ind-login-item" href="{{ route('login') }}">
+                                <i class="bi bi-box-arrow-in-right"></i>
+                                Se connecter
+                                <i class="bi bi-arrow-up-right ms-auto"></i>
+                            </a>
+
+                            @if (Route::has('register'))
+                                <a class="dropdown-item ind-register-item" href="{{ route('register') }}">
+                                    <i class="bi bi-person-plus"></i>
+                                    Créer un compte
+                                    <i class="bi bi-arrow-up-right ms-auto"></i>
+                                </a>
+                            @endif
+
+                            <div class="ind-account-menu-divider"></div>
+
+                            <div class="ind-account-menu-footer">
+                                PAS DE PUB. PAS DE FRONTIÈRES. JUSTE DU WEB LIBRE.
+                            </div>
+
+                        </div>
+
+                    @endauth
+
+                </div>
+
             </div>
 
         </div>

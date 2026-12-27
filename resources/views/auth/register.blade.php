@@ -1,52 +1,132 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
-        @csrf
 
-        <!-- Name -->
-        <div>
-            <x-input-label for="name" :value="__('Name')" />
-            <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
-            <x-input-error :messages="$errors->get('name')" class="mt-2" />
+    <section class="ind-auth-page ind-auth-register">
+
+        <div class="ind-auth-poster">
+            <div class="ind-auth-poster-top">
+                <span>INDOCILE / 002</span>
+                <span>NOUVELLE ADHÉSION</span>
+            </div>
+
+            <div class="ind-auth-poster-content">
+                <div class="ind-auth-stamp">FAIS PARTIE DU MOUVEMENT</div>
+
+                <div class="ind-auth-big-title">
+                    LE WEB<br>
+                    <span>EST À NOUS.</span>
+                </div>
+
+                <p class="ind-auth-poster-description">
+                    Découvre des artistes, partage tes trouvailles,
+                    fais connaître tes projets et participe à une
+                    culture qui ne demande pas la permission.
+                </p>
+
+                <div class="ind-auth-poster-bottom">
+                    <span>PAS DE FRONTIÈRES CRÉATIVES.</span>
+                    <span>PAS DE FORMAT IMPOSÉ.</span>
+                </div>
+            </div>
+
+            <div class="ind-auth-poster-number">02</div>
         </div>
 
-        <!-- Email Address -->
-        <div class="mt-4">
-            <x-input-label for="email" :value="__('Email')" />
-            <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
-            <x-input-error :messages="$errors->get('email')" class="mt-2" />
+        <div class="ind-auth-form-panel">
+
+            <div class="ind-auth-eyebrow">
+                <span class="ind-auth-dot"></span>
+                LA COMMUNAUTÉ / INSCRIPTION
+            </div>
+
+            <h1 class="ind-auth-heading">
+                PRENDS<br>TA PLACE<span>.</span>
+            </h1>
+
+            <p class="ind-auth-intro">
+                Crée ton compte. Le reste, c'est à toi de l'écrire.
+            </p>
+
+            <form method="POST" action="{{ route('register') }}" class="ind-auth-form">
+                @csrf
+
+                <div class="ind-auth-field">
+                    <label for="name">TON NOM</label>
+
+                    <div class="ind-auth-input-wrap">
+                        <i class="bi bi-person"></i>
+                        <input id="name" type="text" name="name" value="{{ old('name') }}"
+                            placeholder="Comment tu t'appelles ?" required autofocus autocomplete="name">
+                    </div>
+
+                    @if ($errors->get('name'))
+                        <div class="ind-auth-error">{{ $errors->first('name') }}</div>
+                    @endif
+                </div>
+
+                <div class="ind-auth-field">
+                    <label for="email">TON ADRESSE COURRIEL</label>
+
+                    <div class="ind-auth-input-wrap">
+                        <i class="bi bi-envelope"></i>
+                        <input id="email" type="email" name="email" value="{{ old('email') }}"
+                            placeholder="ton@adresse.com" required autocomplete="username">
+                    </div>
+
+                    @if ($errors->get('email'))
+                        <div class="ind-auth-error">{{ $errors->first('email') }}</div>
+                    @endif
+                </div>
+
+                <div class="ind-auth-field">
+                    <label for="password">CHOISIS UN MOT DE PASSE</label>
+
+                    <div class="ind-auth-input-wrap">
+                        <i class="bi bi-lock"></i>
+                        <input id="password" type="password" name="password" placeholder="Minimum 8 caractères"
+                            required autocomplete="new-password">
+                    </div>
+
+                    @if ($errors->get('password'))
+                        <div class="ind-auth-error">{{ $errors->first('password') }}</div>
+                    @endif
+                </div>
+
+                <div class="ind-auth-field">
+                    <label for="password_confirmation">CONFIRME TON MOT DE PASSE</label>
+
+                    <div class="ind-auth-input-wrap">
+                        <i class="bi bi-shield-check"></i>
+                        <input id="password_confirmation" type="password" name="password_confirmation"
+                            placeholder="Entre-le une deuxième fois" required autocomplete="new-password">
+                    </div>
+
+                    @if ($errors->get('password_confirmation'))
+                        <div class="ind-auth-error">
+                            {{ $errors->first('password_confirmation') }}
+                        </div>
+                    @endif
+                </div>
+
+                <button type="submit" class="ind-auth-submit">
+                    <span>CRÉER MON COMPTE</span>
+                    <i class="bi bi-arrow-up-right"></i>
+                </button>
+            </form>
+
+            <div class="ind-auth-switch">
+                <span>DÉJÀ DANS LE MOUVEMENT ?</span>
+
+                <a href="{{ route('login') }}">
+                    ME CONNECTER <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="ind-auth-legal">
+                EN CRÉANT TON COMPTE, TU ACCEPTES LES CONDITIONS
+                D'UTILISATION ET LA POLITIQUE DE CONFIDENTIALITÉ.
+            </div>
+
         </div>
+    </section>
 
-        <!-- Password -->
-        <div class="mt-4">
-            <x-input-label for="password" :value="__('Password')" />
-
-            <x-text-input id="password" class="block mt-1 w-full"
-                            type="password"
-                            name="password"
-                            required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password')" class="mt-2" />
-        </div>
-
-        <!-- Confirm Password -->
-        <div class="mt-4">
-            <x-input-label for="password_confirmation" :value="__('Confirm Password')" />
-
-            <x-text-input id="password_confirmation" class="block mt-1 w-full"
-                            type="password"
-                            name="password_confirmation" required autocomplete="new-password" />
-
-            <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
-        </div>
-
-        <div class="flex items-center justify-end mt-4">
-            <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('login') }}">
-                {{ __('Already registered?') }}
-            </a>
-
-            <x-primary-button class="ms-4">
-                {{ __('Register') }}
-            </x-primary-button>
-        </div>
-    </form>
 </x-guest-layout>
