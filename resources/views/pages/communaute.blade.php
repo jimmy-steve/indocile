@@ -111,25 +111,22 @@
                 <div class="cm-nav-group">
                     <span class="cm-nav-label">ESPACES</span>
 
-                    <a href="#salons" class="cm-room-link">
-                        <span class="cm-room-color red"></span>
-                        Culture libre
-                    </a>
+                    @forelse ($rooms as $room)
+                        <a href="{{ route('communaute.rooms.show', $room->slug) }}" class="cm-room-link">
 
-                    <a href="#salons" class="cm-room-link">
-                        <span class="cm-room-color yellow"></span>
-                        Musique
-                    </a>
+                            <span class="cm-room-color" style="background: {{ $room->color }};"></span>
 
-                    <a href="#salons" class="cm-room-link">
-                        <span class="cm-room-color blue"></span>
-                        Création DIY
-                    </a>
+                            {{ $room->name }}
 
-                    <a href="#salons" class="cm-room-link">
-                        <span class="cm-room-color green"></span>
-                        Discussions libres
-                    </a>
+                            <small class="ms-auto text-muted">
+                                {{ $room->published_posts_count }}
+                            </small>
+                        </a>
+                    @empty
+                        <p class="small text-muted px-2">
+                            Aucun salon pour le moment.
+                        </p>
+                    @endforelse
                 </div>
 
                 <div class="cm-sidebar-note">
@@ -154,110 +151,167 @@
 
                 <div class="cm-feed-heading">
                     <div>
-                        <span class="cm-kicker-dark">LE TABLEAU D'AFFICHAGE</span>
-                        <h2>CE QUI SE PASSE<span>.</span></h2>
+                        <span class="cm-kicker-dark">
+                            {{ $currentRoom ? 'SALON / ' . mb_strtoupper($currentRoom->name) : "LE TABLEAU D'AFFICHAGE" }}
+                        </span>
+
+                        <h2>
+                            {{ $currentRoom ? $currentRoom->name : 'CE QUI SE PASSE' }}<span>.</span>
+                        </h2>
                     </div>
-                    <span class="cm-feed-date">RÉSEAU / PUBLIC</span>
+
+                    <span class="cm-feed-date">
+                        {{ $currentRoom ? 'ESPACE / PUBLIC' : 'RÉSEAU / PUBLIC' }}
+                    </span>
                 </div>
 
                 <div class="cm-welcome-card">
                     <div class="cm-welcome-top">
-                        <span>MESSAGE DU QUARTIER</span>
-                        <span>PINNED / 001</span>
+                        <span>
+                            {{ $currentRoom ? 'SALON COMMUNAUTAIRE' : 'MESSAGE DU QUARTIER' }}
+                        </span>
+
+                        <span>
+                            {{ $currentRoom ? 'ESPACE / ' . strtoupper($currentRoom->slug) : 'INDOCILE / 001' }}
+                        </span>
                     </div>
 
-                    <h3>Bienvenue chez les indociles.</h3>
+                    <h3>
+                        @if ($currentRoom)
+                            Bienvenue dans {{ $currentRoom->name }}.
+                        @else
+                            Bienvenue chez les indociles.
+                        @endif
+                    </h3>
 
                     <p>
-                        Ici, on partage ce qu'on aime, ce qu'on découvre,
-                        ce qu'on construit et ce qui nous fait réfléchir.
-                        Pas besoin de jouer un rôle. Viens comme tu es.
+                        @if ($currentRoom && $currentRoom->description)
+                            {{ $currentRoom->description }}
+                        @else
+                            Ici, on partage ce qu'on aime, ce qu'on découvre,
+                            ce qu'on construit et ce qui nous fait réfléchir.
+                            Pas besoin de jouer un rôle. Viens comme tu es.
+                        @endif
                     </p>
 
                     <div class="cm-welcome-bottom">
-                        <span><i class="bi bi-pin-angle-fill"></i> ANNONCE ÉPINGLÉE</span>
-                        <a href="#salons">DÉCOUVRIR LES ESPACES ↗</a>
+                        <span>
+                            <i class="bi bi-broadcast"></i>
+                            ESPACE OUVERT
+                        </span>
+
+                        @if ($currentRoom)
+                            <a href="{{ route('communaute') }}">RETOUR AU QUARTIER ↗</a>
+                        @else
+                            <a href="#salons">DÉCOUVRIR LES ESPACES ↗</a>
+                        @endif
                     </div>
                 </div>
 
                 {{-- FEATURED DISCUSSION --}}
                 <div class="cm-section-heading" id="discussions">
-                    <h3>DISCUSSIONS <span>OUVERTES</span></h3>
-                    <span>01 — 04</span>
+                    <h3>
+                        DISCUSSIONS <span>OUVERTES</span>
+                    </h3>
+
+                    <span>
+                        {{ $posts->total() }} PUBLICATION(S)
+                    </span>
                 </div>
 
-                <article class="cm-post">
-                    <div class="cm-post-avatar cm-avatar-red">I</div>
-                    <div class="cm-post-content">
-                        <div class="cm-post-meta">
-                            <strong>INDOCILE / ÉDITORIAL</strong>
-                            <span>ANNONCE</span>
-                        </div>
-                        <h4>Et si on reprenait Internet en main ?</h4>
-                        <p>
-                            On parle beaucoup de réseaux sociaux, d'algorithmes
-                            et de visibilité. Mais à quoi ressemblerait un Web
-                            construit autour des gens plutôt que des plateformes ?
-                        </p>
-                        <div class="cm-post-tags">
-                            <span>#webindépendant</span>
-                            <span>#liberté</span>
-                            <span>#communauté</span>
-                        </div>
-                        <div class="cm-post-actions">
-                            <span><i class="bi bi-chat"></i> Discussion ouverte</span>
-                            <a href="{{ route('culture') }}">LIRE LE MANIFESTE ↗</a>
-                        </div>
-                    </div>
-                </article>
+                @forelse ($posts as $post)
+                    <article class="cm-post">
 
-                <article class="cm-post">
-                    <div class="cm-post-avatar cm-avatar-yellow">✳</div>
-                    <div class="cm-post-content">
-                        <div class="cm-post-meta">
-                            <strong>LE COIN MUSIQUE</strong>
-                            <span>PARTAGE</span>
+                        <div class="cm-post-avatar cm-avatar-red">
+                            {{ mb_strtoupper(mb_substr($post->user?->name ?? 'I', 0, 2)) }}
                         </div>
-                        <h4>Qu'est-ce qui joue dans tes écouteurs en ce moment ?</h4>
-                        <p>
-                            Un album oublié, un groupe local, une démo enregistrée
-                            dans un sous-sol. Fais découvrir quelque chose.
-                        </p>
-                        <div class="cm-post-tags">
-                            <span>#musique</span>
-                            <span>#découvertes</span>
-                            <span>#underground</span>
-                        </div>
-                        <div class="cm-post-actions">
-                            <span><i class="bi bi-music-note-beamed"></i> Salon musique</span>
-                            <a href="{{ route('musique') }}">EXPLORER ↗</a>
-                        </div>
-                    </div>
-                </article>
 
-                <article class="cm-post">
-                    <div class="cm-post-avatar cm-avatar-blue">DIY</div>
-                    <div class="cm-post-content">
-                        <div class="cm-post-meta">
-                            <strong>ATELIER INDÉPENDANT</strong>
-                            <span>CRÉATION</span>
+                        <div class="cm-post-content">
+
+                            <div class="cm-post-meta">
+                                <strong>
+                                    {{ $post->user?->name ?? 'Membre indocile' }}
+                                </strong>
+
+                                <span>
+                                    @if ($post->is_pinned)
+                                        <i class="bi bi-pin-angle-fill"></i> ÉPINGLÉE
+                                    @else
+                                        {{ $post->created_at->diffForHumans() }}
+                                    @endif
+                                </span>
+                            </div>
+
+                            @if ($post->room)
+                                <div class="small text-muted mt-2">
+                                    <i class="bi bi-hash"></i>
+                                    {{ $post->room->name }}
+                                </div>
+                            @endif
+
+                            <h4>
+                                <a href="{{ route('communaute.posts.show', $post) }}"
+                                    class="text-decoration-none text-dark">
+                                    {{ $post->title ?: 'Nouvelle discussion' }}
+                                </a>
+                            </h4>
+
+                            <p>
+                                {{ \Illuminate\Support\Str::limit(strip_tags($post->body), 240) }}
+                            </p>
+
+                            @if ($post->image_path)
+                                <div class="my-3">
+                                    <img src="{{ asset('storage/' . $post->image_path) }}"
+                                        alt="Image publiée par {{ $post->user?->name ?? 'un membre' }}"
+                                        class="img-fluid" style="max-height: 350px; width: 100%; object-fit: cover;"
+                                        loading="lazy">
+                                </div>
+                            @endif
+
+                            @if ($post->link_url)
+                                <a href="{{ $post->link_url }}" target="_blank" rel="noopener noreferrer"
+                                    class="small text-danger">
+                                    <i class="bi bi-link-45deg"></i>
+                                    CONSULTER LE LIEN PARTAGÉ ↗
+                                </a>
+                            @endif
+
+                            <div class="cm-post-actions">
+
+                                <span>
+                                    <i class="bi bi-chat"></i>
+                                    {{ $post->published_comments_count }} commentaire(s)
+                                </span>
+
+                                <span>
+                                    <i class="bi bi-heart"></i>
+                                    {{ $post->reactions_count }} réaction(s)
+                                </span>
+
+                                <a href="{{ route('communaute.posts.show', $post) }}">
+                                    OUVRIR LA DISCUSSION ↗
+                                </a>
+
+                            </div>
+
                         </div>
-                        <h4>Tu fabriques quelque chose ? Montre-nous.</h4>
+
+                    </article>
+
+                @empty
+
+                    <div class="cm-welcome-card">
+                        <h3>Le tableau est encore vide.</h3>
+
                         <p>
-                            Un projet, une affiche, une chanson, un fanzine,
-                            un site Web. Les créations méritent de sortir du tiroir.
+                            Personne n'a encore lancé la discussion ici.
+                            C'est peut-être le bon moment pour commencer.
                         </p>
-                        <div class="cm-post-tags">
-                            <span>#diy</span>
-                            <span>#création</span>
-                            <span>#projets</span>
-                        </div>
-                        <div class="cm-post-actions">
-                            <span><i class="bi bi-brush"></i> Atelier créatif</span>
-                            <a href="{{ route('artistes') }}">DÉCOUVRIR ↗</a>
-                        </div>
                     </div>
-                </article>
+                @endforelse
+
+                <x-ind-pagination :paginator="$posts" label="Publications" />
 
                 <div class="cm-feed-end">
                     <span>FIN DU TABLEAU D'AFFICHAGE</span>
@@ -276,13 +330,18 @@
                     </div>
 
                     <div class="cm-community-stat">
-                        <strong>100%</strong>
-                        <span>INDÉPENDANT DANS L'ESPRIT</span>
+                        <strong>{{ number_format($stats['members'], 0, ',', ' ') }}</strong>
+                        <span>MEMBRES INSCRITS</span>
                     </div>
 
                     <div class="cm-community-stat">
-                        <strong>∞</strong>
-                        <span>DE POSSIBILITÉS</span>
+                        <strong>{{ number_format($stats['posts'], 0, ',', ' ') }}</strong>
+                        <span>PUBLICATIONS PARTAGÉES</span>
+                    </div>
+
+                    <div class="cm-community-stat">
+                        <strong>{{ number_format($stats['comments'], 0, ',', ' ') }}</strong>
+                        <span>COMMENTAIRES PUBLIÉS</span>
                     </div>
 
                     <p class="cm-widget-footnote">
@@ -296,37 +355,25 @@
                         <i class="bi bi-hash"></i>
                     </div>
 
-                    <a href="{{ route('culture') }}" class="cm-topic-link">
-                        <span class="cm-topic-dot red"></span>
-                        <span>
-                            <strong>#culture-libre</strong>
-                            <small>Idées et découvertes</small>
-                        </span>
-                    </a>
+                    @forelse ($rooms as $room)
+                        <a href="{{ route('communaute.rooms.show', $room->slug) }}" class="cm-topic-link">
 
-                    <a href="{{ route('musique') }}" class="cm-topic-link">
-                        <span class="cm-topic-dot yellow"></span>
-                        <span>
-                            <strong>#musique</strong>
-                            <small>Du son sans frontières</small>
-                        </span>
-                    </a>
+                            <span class="cm-topic-dot" style="background: {{ $room->color }};"></span>
 
-                    <a href="{{ route('artistes') }}" class="cm-topic-link">
-                        <span class="cm-topic-dot blue"></span>
-                        <span>
-                            <strong>#atelier-diy</strong>
-                            <small>Création et projets</small>
-                        </span>
-                    </a>
+                            <span>
+                                <strong>#{{ $room->slug }}</strong>
 
-                    <a href="{{ route('fanzines') }}" class="cm-topic-link">
-                        <span class="cm-topic-dot green"></span>
-                        <span>
-                            <strong>#publications</strong>
-                            <small>Textes et fanzines</small>
-                        </span>
-                    </a>
+                                <small>
+                                    {{ $room->published_posts_count }} publication(s)
+                                </small>
+                            </span>
+                        </a>
+                    @empty
+                        <p class="small text-muted">
+                            Aucun espace disponible.
+                        </p>
+                    @endforelse
+
                 </div>
 
                 <div class="cm-right-widget cm-quote-widget">

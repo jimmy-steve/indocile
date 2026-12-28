@@ -1,9 +1,29 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPageController;
+
+// Contrôleurs publics
+use App\Http\Controllers\Community\CommunityController as PublicCommunityController;
+
+// Participation des membres
+use App\Http\Controllers\Community\PostController;
+use App\Http\Controllers\Community\CommentController;
+use App\Http\Controllers\Community\ReactionController;
+use App\Http\Controllers\Community\ReportController;
+
+// Administration
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ArticleController;
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\TagController;
+use App\Http\Controllers\Admin\ArticleRevisionController;
+use App\Http\Controllers\Admin\FanzineController;
+use App\Http\Controllers\Admin\CommunityController;
+use App\Http\Controllers\Admin\CommunityReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -14,21 +34,29 @@ use App\Http\Controllers\Admin\DashboardController;
 Route::controller(PublicPageController::class)->group(function () {
 
     Route::get('/', 'home')->name('home');
-
     Route::get('/culture', 'culture')->name('culture');
-
     Route::get('/musique', 'musique')->name('musique');
-
     Route::get('/artistes', 'artistes')->name('artistes');
-
     Route::get('/fanzines', 'fanzines')->name('fanzines');
-
     Route::get('/repertoire', 'repertoire')->name('repertoire');
-
-    Route::get('/communaute', 'communaute')->name('communaute');
-
     Route::get('/recherche', 'search')->name('search');
 });
+
+/*
+|--------------------------------------------------------------------------
+| COMMUNAUTÉ PUBLIQUE
+|--------------------------------------------------------------------------
+| Consultation accessible aux visiteurs.
+*/
+
+Route::get('/communaute', [PublicCommunityController::class, 'index'])
+    ->name('communaute');
+
+Route::get('/communaute/salon/{room:slug}', [PublicCommunityController::class, 'room'])
+    ->name('communaute.rooms.show');
+
+Route::get('/communaute/publication/{post}', [PublicCommunityController::class, 'show'])
+    ->name('communaute.posts.show');
 
 /*
 |--------------------------------------------------------------------------
@@ -63,17 +91,112 @@ Route::middleware('auth')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
+| PARTICIPATION À LA COMMUNAUTÉ
+|--------------------------------------------------------------------------
+| Les membres connectés peuvent publier, commenter, réagir et signaler.
+*/
+
+Route::middleware('auth')
+    ->prefix('communaute')
+    ->name('community.')
+    ->group(function () {
+
+        // PUBLICATIONS
+        Route::post('/publications', [PostController::class, 'store'])
+            ->name('posts.store');
+
+        Route::put('/publications/{post}', [PostController::class, 'update'])
+            ->name('posts.update');
+
+        Route::delete('/publications/{post}', [PostController::class, 'destroy'])
+            ->name('posts.destroy');
+
+        // COMMENTAIRES
+        Route::post('/publications/{post}/commentaires', [CommentController::class, 'store'])
+            ->name('comments.store');
+
+        Route::delete('/commentaires/{comment}', [CommentController::class, 'destroy'])
+            ->name('comments.destroy');
+
+        // RÉACTIONS
+        Route::post('/publications/{post}/reactions', [ReactionController::class, 'toggle'])
+            ->name('reactions.toggle');
+
+        // SIGNALEMENTS PAR LES MEMBRES
+        Route::post('/signalements', [ReportController::class, 'store'])
+            ->name('reports.store');
+    });
+
+/*
+|--------------------------------------------------------------------------
 | QUARTIER GÉNÉRAL — ADMINISTRATION
 |--------------------------------------------------------------------------
 */
 
-Route::prefix('admin')
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin')
     ->name('admin.')
-    ->middleware(['auth', 'role:admin'])
     ->group(function () {
 
+        // TABLEAU DE BORD
         Route::get('/', [DashboardController::class, 'index'])
             ->name('dashboard');
+
+        // ARTICLES
+        Route::resource('articles', ArticleController::class);
+
+        // CATÉGORIES
+        Route::resource('categories', CategoryController::class)
+            ->except(['show']);
+
+        // ÉTIQUETTES
+        Route::resource('tags', TagController::class)
+            ->except(['show']);
+
+        // RÉVISIONS
+        Route::get('/revisions', [ArticleRevisionController::class, 'index'])
+            ->name('revisions.index');
+
+        Route::get('/revisions/{revision}', [ArticleRevisionController::class, 'show'])
+            ->name('revisions.show');
+
+        // FANZINES
+        Route::resource('fanzines', FanzineController::class);
+
+        Route::patch('/fanzines/{fanzine}/featured', [FanzineController::class, 'toggleFeatured'])
+            ->name('fanzines.featured');
+
+        /*
+        |--------------------------------------------------------------------------
+        | MODÉRATION DE LA COMMUNAUTÉ
+        |--------------------------------------------------------------------------
+        */
+
+        // PUBLICATIONS
+        Route::get('/community', [CommunityController::class, 'index'])
+            ->name('community.index');
+
+        Route::patch('/community/{post}/visibility', [CommunityController::class, 'toggleVisibility'])
+            ->name('community.visibility');
+
+        Route::patch('/community/{post}/pin', [CommunityController::class, 'togglePin'])
+            ->name('community.pin');
+
+        Route::delete('/community/{post}', [CommunityController::class, 'destroy'])
+            ->name('community.destroy');
+
+        // SIGNALEMENTS
+        Route::get('/reports', [CommunityReportController::class, 'index'])
+            ->name('reports.index');
+
+        Route::patch('/reports/{report}', [CommunityReportController::class, 'update'])
+            ->name('reports.update');
     });
+
+/*
+|--------------------------------------------------------------------------
+| AUTHENTIFICATION
+|--------------------------------------------------------------------------
+*/
 
 require __DIR__ . '/auth.php';
