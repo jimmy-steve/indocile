@@ -23,7 +23,6 @@ use App\Http\Controllers\Admin\TagController;
 use App\Http\Controllers\Admin\ArticleRevisionController;
 use App\Http\Controllers\Admin\FanzineController;
 use App\Http\Controllers\Admin\CommunityController;
-use App\Http\Controllers\Admin\CommunityReportController;
 
 /*
 |--------------------------------------------------------------------------
@@ -185,12 +184,12 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/community/{post}', [CommunityController::class, 'destroy'])
             ->name('community.destroy');
 
-        // SIGNALEMENTS
-        Route::get('/reports', [CommunityReportController::class, 'index'])
-            ->name('reports.index');
+        // // SIGNALEMENTS
+        // Route::get('/reports', [CommunityReportController::class, 'index'])
+        //     ->name('reports.index');
 
-        Route::patch('/reports/{report}', [CommunityReportController::class, 'update'])
-            ->name('reports.update');
+        // Route::patch('/reports/{report}', [CommunityReportController::class, 'update'])
+        //     ->name('reports.update');
     });
 
 /*

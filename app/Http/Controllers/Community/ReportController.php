@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Controllers\Admin;
+namespace App\Http\Controllers\Community;
 
 use App\Http\Controllers\Controller;
 use App\Models\CommunityReport;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-class CommunityReportController extends Controller
+class ReportController extends Controller
 {
     public function index(Request $request)
     {
