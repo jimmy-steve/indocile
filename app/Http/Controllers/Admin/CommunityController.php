@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CommunityPost;
+use App\Models\CommunityComment;
 use App\Models\CommunityRoom;
 use Illuminate\Http\Request;
 
@@ -54,6 +55,12 @@ class CommunityController extends Controller
         ));
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | MODÉRATION DES PUBLICATIONS
+    |--------------------------------------------------------------------------
+    */
+
     public function toggleVisibility(CommunityPost $post)
     {
         $post->status = $post->status === CommunityPost::STATUS_PUBLISHED
@@ -62,7 +69,10 @@ class CommunityController extends Controller
 
         $post->save();
 
-        return back()->with('success', 'Visibilité de la publication mise à jour.');
+        return back()->with(
+            'success',
+            'Visibilité de la publication mise à jour.'
+        );
     }
 
     public function togglePin(CommunityPost $post)
@@ -70,13 +80,58 @@ class CommunityController extends Controller
         $post->is_pinned = ! $post->is_pinned;
         $post->save();
 
-        return back()->with('success', 'Épinglage de la publication mis à jour.');
+        return back()->with(
+            'success',
+            'Épinglage de la publication mis à jour.'
+        );
     }
 
     public function destroy(CommunityPost $post)
     {
         $post->delete();
 
-        return back()->with('success', 'Publication supprimée.');
+        return back()->with(
+            'success',
+            'Publication supprimée.'
+        );
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | MODÉRATION INDIVIDUELLE DES COMMENTAIRES
+    |--------------------------------------------------------------------------
+    */
+
+    public function toggleCommentVisibility(CommunityComment $comment)
+    {
+        // On limite les changements aux commentaires publiés ou masqués.
+        abort_unless(
+            in_array($comment->status, ['published', 'hidden'], true),
+            422,
+            'Ce commentaire ne peut pas être modifié.'
+        );
+
+        $comment->status = $comment->status === 'published'
+            ? 'hidden'
+            : 'published';
+
+        $comment->save();
+
+        return back()->with(
+            'success',
+            'Visibilité du commentaire mise à jour.'
+        );
+    }
+
+    public function destroyComment(CommunityComment $comment)
+    {
+        // SoftDeletes : le commentaire est supprimé sans effacer
+        // définitivement son enregistrement dans la base de données.
+        $comment->delete();
+
+        return back()->with(
+            'success',
+            'Commentaire supprimé.'
+        );
     }
 }

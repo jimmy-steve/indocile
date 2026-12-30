@@ -23,7 +23,7 @@ use App\Http\Controllers\Admin\TagController;
 use App\Http\Controllers\Admin\ArticleRevisionController;
 use App\Http\Controllers\Admin\FanzineController;
 use App\Http\Controllers\Admin\CommunityController;
-
+use App\Http\Controllers\Admin\CommunityReportController;
 /*
 |--------------------------------------------------------------------------
 | FAÇADE PUBLIQUE — INDOCILE
@@ -184,12 +184,22 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/community/{post}', [CommunityController::class, 'destroy'])
             ->name('community.destroy');
 
-        // // SIGNALEMENTS
-        // Route::get('/reports', [CommunityReportController::class, 'index'])
-        //     ->name('reports.index');
 
-        // Route::patch('/reports/{report}', [CommunityReportController::class, 'update'])
-        //     ->name('reports.update');
+        Route::get('/reports', [CommunityReportController::class, 'index'])
+            ->name('reports.index');
+
+        Route::get('/reports/{report}', [CommunityReportController::class, 'show'])
+            ->name('reports.show');
+
+        Route::patch('/reports/{report}', [CommunityReportController::class, 'update'])
+            ->name('reports.update');
+
+        // COMMENTAIRES
+        Route::patch('/community/comments/{comment}/visibility', [CommunityController::class, 'toggleCommentVisibility'])
+            ->name('community.comments.visibility');
+
+        Route::delete('/community/comments/{comment}', [CommunityController::class, 'destroyComment'])
+            ->name('community.comments.destroy');
     });
 
 /*
