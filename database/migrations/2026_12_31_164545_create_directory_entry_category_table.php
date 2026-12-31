@@ -21,10 +21,10 @@ return new class extends Migration
 
             $table->timestamps();
 
-            $table->unique([
-                'directory_entry_id',
-                'directory_category_id',
-            ]);
+            $table->unique(
+                ['directory_entry_id', 'directory_category_id'],
+                'dir_entry_cat_unique'
+            );
         });
     }
 
