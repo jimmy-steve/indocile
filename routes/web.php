@@ -24,6 +24,8 @@ use App\Http\Controllers\Admin\ArticleRevisionController;
 use App\Http\Controllers\Admin\FanzineController;
 use App\Http\Controllers\Admin\CommunityController;
 use App\Http\Controllers\Admin\CommunityReportController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\RoleController;
 /*
 |--------------------------------------------------------------------------
 | FAÇADE PUBLIQUE — INDOCILE
@@ -140,6 +142,17 @@ Route::middleware(['auth', 'role:admin'])
         // TABLEAU DE BORD
         Route::get('/', [DashboardController::class, 'index'])
             ->name('dashboard');
+
+        // UTILISATEURS
+        Route::resource('users', UserController::class)
+            ->except(['create', 'store', 'destroy', 'show']);
+
+        Route::patch('/users/{user}/status', [UserController::class, 'toggleStatus'])
+            ->name('users.status');
+
+        // Gestion des rôles
+        Route::resource('roles', RoleController::class)
+            ->only(['index', 'edit', 'update']);
 
         // ARTICLES
         Route::resource('articles', ArticleController::class);
