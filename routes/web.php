@@ -26,6 +26,12 @@ use App\Http\Controllers\Admin\CommunityController;
 use App\Http\Controllers\Admin\CommunityReportController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\ArtistController;
+use App\Http\Controllers\Admin\ArtistMemberController;
+use App\Http\Controllers\Admin\GenreController;
+use App\Http\Controllers\Admin\RecordLabelController;
+use App\Http\Controllers\Admin\AlbumController;
+
 /*
 |--------------------------------------------------------------------------
 | FAÇADE PUBLIQUE — INDOCILE
@@ -154,6 +160,10 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('roles', RoleController::class)
             ->only(['index', 'edit', 'update']);
 
+        // ARTISTES
+        Route::resource('artists', ArtistController::class)
+            ->except(['show']);
+
         // ARTICLES
         Route::resource('articles', ArticleController::class);
 
@@ -213,6 +223,37 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::delete('/community/comments/{comment}', [CommunityController::class, 'destroyComment'])
             ->name('community.comments.destroy');
+
+        // ARTISTE MEMBER
+        Route::get('artists/{artist}/members', [ArtistMemberController::class, 'index'])
+            ->name('artists.members.index');
+
+        Route::get('artists/{artist}/members/create', [ArtistMemberController::class, 'create'])
+            ->name('artists.members.create');
+
+        Route::post('artists/{artist}/members', [ArtistMemberController::class, 'store'])
+            ->name('artists.members.store');
+
+        Route::get('artists/{artist}/members/{membership}/edit', [ArtistMemberController::class, 'edit'])
+            ->name('artists.members.edit');
+
+        Route::put('artists/{artist}/members/{membership}', [ArtistMemberController::class, 'update'])
+            ->name('artists.members.update');
+
+        Route::delete('artists/{artist}/members/{membership}', [ArtistMemberController::class, 'destroy'])
+            ->name('artists.members.destroy');
+
+        // GENRES MUSICAUX
+        Route::resource('genres', GenreController::class)
+            ->except(['show']);
+
+        // MAISONS DE DISQUES
+        Route::resource('record-labels', RecordLabelController::class)
+            ->except(['show']);
+
+        // ALBUMS
+        Route::resource('albums', AlbumController::class)
+            ->except(['show']);
     });
 
 /*
