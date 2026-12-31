@@ -31,6 +31,10 @@ use App\Http\Controllers\Admin\ArtistMemberController;
 use App\Http\Controllers\Admin\GenreController;
 use App\Http\Controllers\Admin\RecordLabelController;
 use App\Http\Controllers\Admin\AlbumController;
+use App\Http\Controllers\Admin\DirectoryEntryController;
+use App\Http\Controllers\Admin\DirectoryCategoryController;
+use App\Http\Controllers\Admin\EventController;
+use App\Http\Controllers\Admin\EventCategoryController;
 
 /*
 |--------------------------------------------------------------------------
@@ -254,6 +258,15 @@ Route::middleware(['auth', 'role:admin'])
         // ALBUMS
         Route::resource('albums', AlbumController::class)
             ->except(['show']);
+
+        // Répertoire indépendant
+        Route::resource('directory-entries', DirectoryEntryController::class);
+
+        Route::resource('directory-categories', DirectoryCategoryController::class);
+
+        // ÉVÉNEMENTS ET AGENDA CULTUREL
+        Route::resource('events', EventController::class);
+        Route::resource('event-categories', EventCategoryController::class);
     });
 
 /*

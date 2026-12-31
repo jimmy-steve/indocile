@@ -29,6 +29,8 @@ class DatabaseSeeder extends Seeder
             FanzineSeeder::class,
             CommunitySeeder::class,
             MusicalSeeder::class,
+            DirectorySeeder::class,
+            EventSeeder::class,
         ]);
     }
 }

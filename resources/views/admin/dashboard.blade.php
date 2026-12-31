@@ -90,7 +90,7 @@
                     'name' => 'Répertoire indépendant',
                     'description' => 'Gérer les organismes, lieux, collectifs et initiatives.',
                     'icon' => 'bi-collection',
-                    'route' => 'admin.directory.index',
+                    'route' => 'admin.directory-entries.index',
                     'color' => 'secondary',
                 ],
                 [
