@@ -10,6 +10,27 @@
 
     @include('admin.fanzines._styles')
 
+
+    <div class="ind-module-nav mb-4">
+        <a href="{{ route('admin.fanzines.index') }}" class="ind-module-nav-item active">
+            <i class="bi bi-journal-richtext"></i>
+            <span>Fanzines</span>
+            <small>Publications</small>
+        </a>
+
+        <a href="{{ route('admin.fanzine-issues.index') }}" class="ind-module-nav-item">
+            <i class="bi bi-journals"></i>
+            <span>Numéros</span>
+            <small>Éditions et archives</small>
+        </a>
+
+        <a href="{{ route('admin.fanzine-contributors.index') }}" class="ind-module-nav-item">
+            <i class="bi bi-people"></i>
+            <span>Collaborateurs</span>
+            <small>Auteurs et créateurs</small>
+        </a>
+    </div>
+
     <div class="container-fluid py-4 ind-fanzines-admin">
 
         <div class="ind-admin-heading">
@@ -221,7 +242,8 @@
                                                 @csrf
                                                 @method('DELETE')
 
-                                                <button type="submit" class="ind-btn ind-btn-danger" title="Supprimer">
+                                                <button type="submit" class="ind-btn ind-btn-danger"
+                                                    title="Supprimer">
                                                     <i class="bi bi-trash3"></i>
                                                 </button>
                                             </form>

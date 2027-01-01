@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Album;
 use App\Models\Artist;
 use App\Models\Genre;
+use App\Models\Media;
 use App\Models\RecordLabel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -107,26 +107,40 @@ class AlbumController extends Controller
         $artistIds = $validated['artist_ids'] ?? [];
         $genreIds = $validated['genre_ids'] ?? [];
 
-        unset($validated['artist_ids'], $validated['genre_ids']);
+        $selectedCoverMediaId = $validated['selected_cover_media_id'] ?? null;
+
+        unset(
+            $validated['artist_ids'],
+            $validated['genre_ids'],
+            $validated['selected_cover_media_id'],
+            $validated['remove_cover_media']
+        );
 
         $validated['author_id'] = $request->user()->id;
+
+        $slug = $validated['slug'] ?? null;
+
         $validated['slug'] = $this->generateSlug(
-            $validated['slug'] ?: $validated['title']
+            filled($slug) ? $slug : $validated['title']
         );
 
         if ($validated['status'] === 'published' && empty($validated['published_at'])) {
             $validated['published_at'] = now();
         }
 
-        if ($request->hasFile('cover_image')) {
-            $validated['cover_image'] = $request->file('cover_image')
-                ->store('albums', 'public');
-        }
-
-        DB::transaction(function () use ($validated, $artistIds, $genreIds) {
+        DB::transaction(function () use (
+            $validated,
+            $artistIds,
+            $genreIds,
+            $selectedCoverMediaId
+        ) {
             $album = Album::create($validated);
 
             $this->syncRelations($album, $artistIds, $genreIds);
+
+            if ($selectedCoverMediaId) {
+                $this->attachCoverMedia($album, $selectedCoverMediaId);
+            }
         });
 
         return redirect()
@@ -139,10 +153,21 @@ class AlbumController extends Controller
      */
     public function edit(Album $album)
     {
-        $album->load(['artists', 'genres', 'recordLabel']);
+        $album->load([
+            'artists',
+            'genres',
+            'recordLabel',
+        ]);
+
+        $selectedCoverMedia = $album
+            ->mediaCollection('cover')
+            ->first();
 
         return view('admin.albums.edit', array_merge(
-            ['album' => $album],
+            [
+                'album' => $album,
+                'selectedCoverMedia' => $selectedCoverMedia,
+            ],
             $this->formData()
         ));
     }
@@ -157,10 +182,20 @@ class AlbumController extends Controller
         $artistIds = $validated['artist_ids'] ?? [];
         $genreIds = $validated['genre_ids'] ?? [];
 
-        unset($validated['artist_ids'], $validated['genre_ids']);
+        $selectedCoverMediaId = $validated['selected_cover_media_id'] ?? null;
+        $removeCoverMedia = $request->boolean('remove_cover_media');
+
+        unset(
+            $validated['artist_ids'],
+            $validated['genre_ids'],
+            $validated['selected_cover_media_id'],
+            $validated['remove_cover_media']
+        );
+
+        $slug = $validated['slug'] ?? null;
 
         $validated['slug'] = $this->generateSlug(
-            $validated['slug'] ?: $validated['title'],
+            filled($slug) ? $slug : $album->slug,
             $album->id
         );
 
@@ -168,19 +203,23 @@ class AlbumController extends Controller
             $validated['published_at'] = $album->published_at ?? now();
         }
 
-        if ($request->hasFile('cover_image')) {
-            if ($album->cover_image) {
-                Storage::disk('public')->delete($album->cover_image);
-            }
-
-            $validated['cover_image'] = $request->file('cover_image')
-                ->store('albums', 'public');
-        }
-
-        DB::transaction(function () use ($album, $validated, $artistIds, $genreIds) {
+        DB::transaction(function () use (
+            $album,
+            $validated,
+            $artistIds,
+            $genreIds,
+            $selectedCoverMediaId,
+            $removeCoverMedia
+        ) {
             $album->update($validated);
 
             $this->syncRelations($album, $artistIds, $genreIds);
+
+            if ($selectedCoverMediaId) {
+                $this->attachCoverMedia($album, $selectedCoverMediaId);
+            } elseif ($removeCoverMedia) {
+                $this->detachCoverMedia($album);
+            }
         });
 
         return redirect()
@@ -190,13 +229,11 @@ class AlbumController extends Controller
 
     /**
      * Suppression d'un album.
+     *
+     * Le fichier demeure dans la médiathèque.
      */
     public function destroy(Album $album)
     {
-        if ($album->cover_image) {
-            Storage::disk('public')->delete($album->cover_image);
-        }
-
         $album->delete();
 
         return redirect()
@@ -222,9 +259,24 @@ class AlbumController extends Controller
                 ->orderBy('name')
                 ->get(),
 
+            'mediaLibrary' => $this->availableImages(),
+
             'types' => $this->types(),
             'statuses' => $this->statuses(),
         ];
+    }
+
+    /**
+     * Images disponibles dans la médiathèque.
+     */
+    private function availableImages()
+    {
+        return Media::query()
+            ->where('is_archived', false)
+            ->where('mime_type', 'like', 'image/%')
+            ->latest()
+            ->limit(100)
+            ->get();
     }
 
     /**
@@ -259,14 +311,18 @@ class AlbumController extends Controller
                 'exists:record_labels,id',
             ],
 
-            'cover_image' => [
+            'cover_image_alt' => ['nullable', 'string', 'max:255'],
+
+            'selected_cover_media_id' => [
                 'nullable',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:5120',
+                'integer',
+                Rule::exists('medias', 'id')->where(function ($query) {
+                    $query->where('is_archived', false)
+                        ->where('mime_type', 'like', 'image/%');
+                }),
             ],
 
-            'cover_image_alt' => ['nullable', 'string', 'max:255'],
+            'remove_cover_media' => ['nullable', 'boolean'],
 
             'status' => [
                 'required',
@@ -307,6 +363,62 @@ class AlbumController extends Controller
     }
 
     /**
+     * Associer une image de la médiathèque à la pochette de l'album.
+     */
+    private function attachCoverMedia(Album $album, int $mediaId): void
+    {
+        $media = Media::query()
+            ->whereKey($mediaId)
+            ->where('is_archived', false)
+            ->where('mime_type', 'like', 'image/%')
+            ->firstOrFail();
+
+        $altText = request()->input('cover_image_alt')
+            ?: $media->alt_text
+            ?: $album->title;
+
+        $this->deleteCoverPivot($album);
+
+        $album->forceFill([
+            'cover_image' => $media->path,
+            'cover_image_alt' => $altText,
+        ])->save();
+
+        $album->media()->attach($media->id, [
+            'collection_name' => 'cover',
+            'sort_order' => 0,
+            'alt_text_override' => $altText,
+            'is_featured' => true,
+        ]);
+    }
+
+    /**
+     * Retirer l'association de la pochette.
+     * Le fichier reste dans la médiathèque.
+     */
+    private function detachCoverMedia(Album $album): void
+    {
+        $this->deleteCoverPivot($album);
+
+        $album->forceFill([
+            'cover_image' => null,
+            'cover_image_alt' => null,
+        ])->save();
+    }
+
+    /**
+     * Supprimer uniquement l'association de la collection cover.
+     */
+    private function deleteCoverPivot(Album $album): void
+    {
+        DB::table('mediables')
+            ->where('mediable_type', $album->getMorphClass())
+            ->where('mediable_id', $album->id)
+            ->where('collection_name', 'cover')
+            ->delete();
+    }
+
+    /**
      * Génération d'un slug unique.
      */
     private function generateSlug(string $value, ?int $ignoreId = null): string
@@ -323,7 +435,10 @@ class AlbumController extends Controller
         while (
             Album::withTrashed()
             ->where('slug', $slug)
-            ->when($ignoreId, fn($query) => $query->where('id', '!=', $ignoreId))
+            ->when(
+                $ignoreId,
+                fn($query) => $query->where('id', '!=', $ignoreId)
+            )
             ->exists()
         ) {
             $slug = $baseSlug . '-' . $counter;

@@ -184,38 +184,449 @@
 </div>
 
 {{-- POCHETTE --}}
-<div class="album-form-section">
 
-    <h3><i class="bi bi-image"></i> IDENTITÉ VISUELLE</h3>
+{{-- MÉDIATHÈQUE / POCHETTE --}}
+@php
+    $selectedCoverId = old('selected_cover_media_id', $selectedCoverMedia?->id);
 
-    @if (!empty($album?->cover_image))
-        <div class="mb-3">
-            <img src="{{ asset('storage/' . $album->cover_image) }}"
-                alt="{{ $album->cover_image_alt ?: $album->title }}"
-                style="width:180px; height:180px; object-fit:cover;">
+    $coverPreviewUrl =
+        $selectedCoverMedia?->url ?? ($album?->cover_image ? asset('storage/' . $album->cover_image) : null);
+
+    $coverPreviewAlt = old('cover_image_alt', $album?->cover_image_alt ?? ($selectedCoverMedia?->alt_text ?? ''));
+@endphp
+
+<div class="album-form-section album-media-section">
+
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+        <div>
+            <h3 class="mb-1">
+                <i class="bi bi-images"></i>
+                MÉDIATHÈQUE / POCHETTE
+            </h3>
+
+            <p class="text-muted small mb-0">
+                Choisissez une image déjà présente dans la médiathèque.
+            </p>
         </div>
-    @endif
 
-    <div class="row g-3">
+        <a href="{{ route('admin.media.index') }}" target="_blank" class="btn btn-outline-dark btn-sm">
+            <i class="bi bi-box-arrow-up-right"></i>
+            Ouvrir la médiathèque
+        </a>
+    </div>
 
-        <div class="col-md-6">
-            <label class="form-label">Pochette de l'album</label>
+    <input type="hidden" name="selected_cover_media_id" id="selected_cover_media_id" value="{{ $selectedCoverId }}">
 
-            <input type="file" name="cover_image" class="form-control" accept=".jpg,.jpeg,.png,.webp">
+    <input type="hidden" name="remove_cover_media" id="remove_cover_media" value="0">
 
-            <small class="text-muted">JPG, PNG ou WebP. Maximum 5 Mo.</small>
+    <div class="album-cover-picker">
+
+        <div class="album-cover-preview" id="albumCoverPreview">
+
+            @if ($coverPreviewUrl)
+                <img src="{{ $coverPreviewUrl }}"
+                    alt="{{ $coverPreviewAlt ?: $album?->title ?? 'Pochette de l’album' }}"
+                    id="albumCoverPreviewImage">
+            @else
+                <div class="album-cover-empty" id="albumCoverEmpty">
+                    <i class="bi bi-vinyl"></i>
+                    <span>AUCUNE POCHETTE</span>
+                    <small>FORMAT CARRÉ RECOMMANDÉ</small>
+                </div>
+            @endif
+
         </div>
 
-        <div class="col-md-6">
-            <label class="form-label">Texte alternatif de la pochette</label>
+        <div class="album-cover-actions">
 
-            <input type="text" name="cover_image_alt" class="form-control"
-                value="{{ old('cover_image_alt', $album->cover_image_alt ?? '') }}">
+            <span class="album-media-kicker">IDENTITÉ VISUELLE</span>
+
+            <h4 id="albumCoverStatus">
+                {{ $coverPreviewUrl ? 'Pochette sélectionnée' : 'Aucune pochette sélectionnée' }}
+            </h4>
+
+            <p class="text-muted small">
+                Sélectionnez une image dans votre médiathèque pour illustrer cette production.
+            </p>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <button type="button" class="btn btn-danger" data-bs-toggle="modal"
+                    data-bs-target="#albumMediaModal">
+                    <i class="bi bi-images"></i>
+                    Choisir une pochette
+                </button>
+
+                <button type="button" class="btn btn-outline-secondary" id="removeAlbumCover"
+                    {{ $coverPreviewUrl ? '' : 'disabled' }}>
+                    <i class="bi bi-trash3"></i>
+                    Retirer
+                </button>
+
+            </div>
+
+            <div class="mt-4">
+                <label for="cover_image_alt" class="form-label">
+                    Texte alternatif
+                </label>
+
+                <input type="text" name="cover_image_alt" id="cover_image_alt" class="form-control"
+                    maxlength="255" value="{{ $coverPreviewAlt }}" placeholder="Décrivez brièvement la pochette">
+
+                <small class="text-muted">
+                    Ce texte aide à rendre les images accessibles.
+                </small>
+            </div>
+
         </div>
 
     </div>
 
 </div>
+
+{{-- MODALE DE SÉLECTION --}}
+<div class="modal fade" id="albumMediaModal" tabindex="-1" aria-labelledby="albumMediaModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <div>
+                    <span class="album-media-kicker">INDOCILE / MÉDIATHÈQUE</span>
+
+                    <h5 class="modal-title" id="albumMediaModalLabel">
+                        Choisir une pochette
+                    </h5>
+                </div>
+
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="alert alert-light border small">
+                    <i class="bi bi-info-circle"></i>
+                    Cliquez sur une image pour la sélectionner.
+                </div>
+
+                @if ($mediaLibrary->isNotEmpty())
+
+                    <div class="album-media-grid">
+
+                        @foreach ($mediaLibrary as $media)
+                            <button type="button" class="album-media-item" data-media-id="{{ $media->id }}"
+                                data-media-url="{{ $media->url }}" data-media-alt="{{ $media->alt_text ?? '' }}"
+                                aria-label="Sélectionner {{ $media->title }}">
+
+                                <div class="album-media-thumbnail">
+                                    <img src="{{ $media->url }}" alt="{{ $media->alt_text ?: $media->title }}"
+                                        loading="lazy">
+
+                                    <span class="album-media-check">
+                                        <i class="bi bi-check-lg"></i>
+                                    </span>
+                                </div>
+
+                                <span class="album-media-item-title">
+                                    {{ $media->title }}
+                                </span>
+
+                                <small>
+                                    {{ $media->formatted_size }}
+                                </small>
+
+                            </button>
+                        @endforeach
+
+                    </div>
+                @else
+                    <div class="album-media-empty">
+                        <i class="bi bi-images"></i>
+
+                        <h5>Votre médiathèque est vide</h5>
+
+                        <p>
+                            Ajoutez des images dans la médiathèque avant de sélectionner une pochette.
+                        </p>
+
+                        <a href="{{ route('admin.media.create') }}" target="_blank" class="btn btn-danger">
+                            Ajouter un média
+                        </a>
+                    </div>
+
+                @endif
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                    Fermer
+                </button>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .album-cover-picker {
+        display: grid;
+        grid-template-columns: 220px 1fr;
+        gap: 30px;
+        align-items: start;
+        padding: 24px;
+        background: #f5f0e8;
+        border: 1px solid #ded5c8;
+    }
+
+    .album-cover-preview {
+        width: 100%;
+        aspect-ratio: 1;
+        background: #171717;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .album-cover-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .album-cover-empty {
+        color: #f5f0e8;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 10px;
+    }
+
+    .album-cover-empty i {
+        font-size: 3rem;
+        color: #e63946;
+    }
+
+    .album-cover-empty span {
+        font-weight: 900;
+        font-size: .8rem;
+    }
+
+    .album-cover-empty small {
+        font-size: .65rem;
+        opacity: .65;
+    }
+
+    .album-media-kicker {
+        font-size: .7rem;
+        font-weight: 900;
+        letter-spacing: .12em;
+        color: #d62839;
+    }
+
+    .album-cover-actions h4 {
+        font-weight: 900;
+        text-transform: uppercase;
+        margin-top: 8px;
+    }
+
+    .album-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+        gap: 16px;
+    }
+
+    .album-media-item {
+        padding: 0;
+        border: 2px solid transparent;
+        background: #f5f0e8;
+        text-align: left;
+        min-width: 0;
+        transition: border-color .2s, transform .2s;
+    }
+
+    .album-media-item:hover {
+        border-color: #d62839;
+        transform: translateY(-3px);
+    }
+
+    .album-media-item.is-selected {
+        border-color: #d62839;
+        box-shadow: 0 0 0 2px #d62839;
+    }
+
+    .album-media-thumbnail {
+        position: relative;
+        aspect-ratio: 1;
+        background: #171717;
+        overflow: hidden;
+    }
+
+    .album-media-thumbnail img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .album-media-check {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        width: 28px;
+        height: 28px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        background: #d62839;
+        border-radius: 50%;
+    }
+
+    .album-media-item.is-selected .album-media-check {
+        display: flex;
+    }
+
+    .album-media-item-title {
+        display: block;
+        padding: 9px 9px 2px;
+        font-size: .8rem;
+        font-weight: 800;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .album-media-item small {
+        display: block;
+        padding: 0 9px 9px;
+        color: #777;
+        font-size: .7rem;
+    }
+
+    .album-media-empty {
+        padding: 50px 20px;
+        text-align: center;
+        background: #f5f0e8;
+    }
+
+    .album-media-empty i {
+        font-size: 3rem;
+        color: #d62839;
+    }
+
+    @media (max-width: 767px) {
+        .album-cover-picker {
+            grid-template-columns: 1fr;
+        }
+
+        .album-cover-preview {
+            max-width: 240px;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+
+        const selectedInput = document.getElementById('selected_cover_media_id');
+        const removeInput = document.getElementById('remove_cover_media');
+        const preview = document.getElementById('albumCoverPreview');
+        const altInput = document.getElementById('cover_image_alt');
+        const status = document.getElementById('albumCoverStatus');
+        const removeButton = document.getElementById('removeAlbumCover');
+        const mediaItems = document.querySelectorAll('.album-media-item');
+
+        if (!selectedInput || !preview) {
+            return;
+        }
+
+        function renderPreview(url, alt) {
+            preview.innerHTML = '';
+
+            const image = document.createElement('img');
+            image.src = url;
+            image.alt = alt || 'Pochette de l’album';
+            image.id = 'albumCoverPreviewImage';
+
+            preview.appendChild(image);
+
+            status.textContent = 'Pochette sélectionnée';
+            removeButton.disabled = false;
+        }
+
+        function clearPreview() {
+            preview.innerHTML = `
+            <div class="album-cover-empty">
+                <i class="bi bi-vinyl"></i>
+                <span>AUCUNE POCHETTE</span>
+                <small>FORMAT CARRÉ RECOMMANDÉ</small>
+            </div>
+        `;
+
+            selectedInput.value = '';
+            removeInput.value = '1';
+            altInput.value = '';
+
+            status.textContent = 'Aucune pochette sélectionnée';
+            removeButton.disabled = true;
+
+            mediaItems.forEach(item => item.classList.remove('is-selected'));
+        }
+
+        mediaItems.forEach(item => {
+
+            item.addEventListener('click', function() {
+
+                const mediaId = this.dataset.mediaId;
+                const mediaUrl = this.dataset.mediaUrl;
+                const mediaAlt = this.dataset.mediaAlt;
+
+                selectedInput.value = mediaId;
+                removeInput.value = '0';
+
+                if (!altInput.value.trim()) {
+                    altInput.value = mediaAlt;
+                }
+
+                renderPreview(mediaUrl, altInput.value);
+
+                mediaItems.forEach(element => {
+                    element.classList.remove('is-selected');
+                });
+
+                this.classList.add('is-selected');
+
+                const modalElement = document.getElementById('albumMediaModal');
+                const modal = bootstrap.Modal.getInstance(modalElement);
+
+                if (modal) {
+                    modal.hide();
+                }
+            });
+
+        });
+
+        removeButton.addEventListener('click', clearPreview);
+
+        const currentId = selectedInput.value;
+
+        if (currentId) {
+            const currentItem = document.querySelector(
+                '.album-media-item[data-media-id="' + currentId + '"]'
+            );
+
+            if (currentItem) {
+                currentItem.classList.add('is-selected');
+            }
+        }
+
+    });
+</script>
 
 {{-- PUBLICATION --}}
 <div class="album-form-section">

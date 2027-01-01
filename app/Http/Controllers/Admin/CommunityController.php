@@ -10,12 +10,23 @@ use Illuminate\Http\Request;
 
 class CommunityController extends Controller
 {
+
+    /*
+    |--------------------------------------------------------------------------
+    | MODÉRATION DES PUBLICATIONS
+    |--------------------------------------------------------------------------
+    */
     public function index(Request $request)
     {
         $query = CommunityPost::with(['user', 'room'])
-            ->withCount(['publishedComments', 'reactions'])
+            ->withCount([
+                'publishedComments',
+                'reactions',
+                'reports',
+            ])
             ->latest();
 
+        // Recherche
         if ($request->filled('search')) {
             $search = $request->search;
 
@@ -29,23 +40,42 @@ class CommunityController extends Controller
             });
         }
 
+        // Filtre par statut
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
 
+        // Filtre par salon
         if ($request->filled('room')) {
             $query->where('community_room_id', $request->room);
         }
 
+        // Publications
         $posts = $query->paginate(20)->withQueryString();
 
+        // Salons communautaires
         $rooms = CommunityRoom::orderBy('sort_order')->get();
 
+        // Statistiques
         $statistics = [
             'total' => CommunityPost::count(),
-            'published' => CommunityPost::where('status', 'published')->count(),
-            'pending' => CommunityPost::where('status', 'pending')->count(),
-            'hidden' => CommunityPost::where('status', 'hidden')->count(),
+
+            'published' => CommunityPost::where(
+                'status',
+                CommunityPost::STATUS_PUBLISHED
+            )->count(),
+
+            'pending' => CommunityPost::where(
+                'status',
+                CommunityPost::STATUS_PENDING
+            )->count(),
+
+            'hidden' => CommunityPost::where(
+                'status',
+                CommunityPost::STATUS_HIDDEN
+            )->count(),
+
+            'pinned' => CommunityPost::where('is_pinned', true)->count(),
         ];
 
         return view('admin.community.index', compact(
@@ -53,26 +83,6 @@ class CommunityController extends Controller
             'rooms',
             'statistics'
         ));
-    }
-
-    /*
-    |--------------------------------------------------------------------------
-    | MODÉRATION DES PUBLICATIONS
-    |--------------------------------------------------------------------------
-    */
-
-    public function toggleVisibility(CommunityPost $post)
-    {
-        $post->status = $post->status === CommunityPost::STATUS_PUBLISHED
-            ? CommunityPost::STATUS_HIDDEN
-            : CommunityPost::STATUS_PUBLISHED;
-
-        $post->save();
-
-        return back()->with(
-            'success',
-            'Visibilité de la publication mise à jour.'
-        );
     }
 
     public function togglePin(CommunityPost $post)
@@ -84,6 +94,26 @@ class CommunityController extends Controller
             'success',
             'Épinglage de la publication mis à jour.'
         );
+    }
+
+    /**
+     * Publier / masquer une publication.
+     */
+    public function toggleVisibility(CommunityPost $post)
+    {
+        if ($post->status === CommunityPost::STATUS_PUBLISHED) {
+            $post->status = CommunityPost::STATUS_HIDDEN;
+
+            $message = 'La publication a été masquée.';
+        } else {
+            $post->status = CommunityPost::STATUS_PUBLISHED;
+
+            $message = 'La publication est maintenant publiée.';
+        }
+
+        $post->save();
+
+        return back()->with('success', $message);
     }
 
     public function destroy(CommunityPost $post)

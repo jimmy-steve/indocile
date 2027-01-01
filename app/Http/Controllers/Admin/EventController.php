@@ -7,14 +7,15 @@ use App\Models\Artist;
 use App\Models\DirectoryEntry;
 use App\Models\Event;
 use App\Models\EventCategory;
+use App\Models\Media;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Carbon\Carbon;
 
 class EventController extends Controller
 {
@@ -79,7 +80,9 @@ class EventController extends Controller
             'total' => Event::count(),
             'published' => Event::where('status', Event::STATUS_PUBLISHED)->count(),
             'drafts' => Event::where('status', Event::STATUS_DRAFT)->count(),
-            'upcoming' => Event::published()->where('starts_at', '>=', now())->count(),
+            'upcoming' => Event::published()
+                ->where('starts_at', '>=', now())
+                ->count(),
         ];
 
         return view('admin.events.index', compact(
@@ -95,20 +98,12 @@ class EventController extends Controller
      */
     public function create(): View
     {
-        $categories = EventCategory::active()->ordered()->get();
-
-        $artists = Artist::query()
-            ->orderBy('name')
-            ->get();
-
-        $venues = DirectoryEntry::query()
-            ->orderBy('name')
-            ->get();
-
-        return view('admin.events.create', compact(
-            'categories',
-            'artists',
-            'venues'
+        return view('admin.events.create', array_merge(
+            $this->formData(),
+            [
+                'selectedPosterMedia' => null,
+                'selectedCoverMedia' => null,
+            ]
         ));
     }
 
@@ -119,27 +114,41 @@ class EventController extends Controller
     {
         $validated = $this->validateEvent($request);
 
+        $categoryIds = $validated['category_ids'] ?? [];
+        $artistIds = $validated['artist_ids'] ?? [];
+
+        $posterMediaId = $validated['selected_poster_media_id'] ?? null;
+        $coverMediaId = $validated['selected_cover_media_id'] ?? null;
+
         $data = Arr::except($validated, [
             'category_ids',
             'artist_ids',
+            'selected_poster_media_id',
+            'selected_cover_media_id',
+            'remove_poster_media',
+            'remove_cover_media',
         ]);
 
-        $data['author_id'] = auth()->id();
-        $data['slug'] = $this->makeUniqueSlug($validated['slug'] ?? $validated['name']);
+        $data['author_id'] = $request->user()->id;
 
-        $timezone = $validated['timezone'] ?? 'America/Toronto';
+        $slug = $data['slug'] ?? null;
+
+        $data['slug'] = $this->makeUniqueSlug(
+            filled($slug) ? $slug : $data['name']
+        );
+
+        $timezone = $data['timezone'] ?? 'America/Toronto';
 
         $data['starts_at'] = Carbon::parse(
-            $validated['starts_at'],
+            $data['starts_at'],
             $timezone
         )->utc();
 
-        $data['ends_at'] = !empty($validated['ends_at'])
-            ? Carbon::parse($validated['ends_at'], $timezone)->utc()
+        $data['ends_at'] = !empty($data['ends_at'])
+            ? Carbon::parse($data['ends_at'], $timezone)->utc()
             : null;
 
         $data = $this->handleVenue($data);
-        $data = $this->handleImages($request, $data);
 
         if ($data['status'] === Event::STATUS_PUBLISHED) {
             $data['published_at'] = now();
@@ -147,13 +156,37 @@ class EventController extends Controller
             $data['published_at'] = null;
         }
 
-        $event = Event::create($data);
+        DB::transaction(function () use (
+            $data,
+            $categoryIds,
+            $artistIds,
+            $posterMediaId,
+            $coverMediaId
+        ) {
+            $event = Event::create($data);
 
-        $event->categories()->sync($validated['category_ids'] ?? []);
-        $event->artists()->sync($validated['artist_ids'] ?? []);
+            $event->categories()->sync($categoryIds);
+            $event->artists()->sync($artistIds);
+
+            if ($posterMediaId) {
+                $this->attachMediaToCollection(
+                    $event,
+                    $posterMediaId,
+                    'poster'
+                );
+            }
+
+            if ($coverMediaId) {
+                $this->attachMediaToCollection(
+                    $event,
+                    $coverMediaId,
+                    'cover'
+                );
+            }
+        });
 
         return redirect()
-            ->route('admin.events.edit', $event)
+            ->route('admin.events.edit', Event::latest('id')->first())
             ->with('success', 'L’événement a été créé avec succès.');
     }
 
@@ -177,23 +210,27 @@ class EventController extends Controller
      */
     public function edit(Event $event): View
     {
-        $categories = EventCategory::ordered()->get();
-
-        $artists = Artist::query()
-            ->orderBy('name')
-            ->get();
-
-        $venues = DirectoryEntry::query()
-            ->orderBy('name')
-            ->get();
-
-        $event->load(['categories', 'artists', 'venue']);
-
-        return view('admin.events.edit', compact(
-            'event',
+        $event->load([
             'categories',
             'artists',
-            'venues'
+            'venue',
+        ]);
+
+        $selectedPosterMedia = $event
+            ->mediaCollection('poster')
+            ->first();
+
+        $selectedCoverMedia = $event
+            ->mediaCollection('cover')
+            ->first();
+
+        return view('admin.events.edit', array_merge(
+            [
+                'event' => $event,
+                'selectedPosterMedia' => $selectedPosterMedia,
+                'selectedCoverMedia' => $selectedCoverMedia,
+            ],
+            $this->formData()
         ));
     }
 
@@ -204,29 +241,43 @@ class EventController extends Controller
     {
         $validated = $this->validateEvent($request, $event);
 
+        $categoryIds = $validated['category_ids'] ?? [];
+        $artistIds = $validated['artist_ids'] ?? [];
+
+        $posterMediaId = $validated['selected_poster_media_id'] ?? null;
+        $coverMediaId = $validated['selected_cover_media_id'] ?? null;
+
+        $removePosterMedia = $request->boolean('remove_poster_media');
+        $removeCoverMedia = $request->boolean('remove_cover_media');
+
         $data = Arr::except($validated, [
             'category_ids',
             'artist_ids',
+            'selected_poster_media_id',
+            'selected_cover_media_id',
+            'remove_poster_media',
+            'remove_cover_media',
         ]);
 
+        $slug = $data['slug'] ?? null;
+
         $data['slug'] = $this->makeUniqueSlug(
-            $validated['slug'] ?? $validated['name'],
+            filled($slug) ? $slug : $event->slug,
             $event
         );
 
-        $timezone = $validated['timezone'] ?? 'America/Toronto';
+        $timezone = $data['timezone'] ?? 'America/Toronto';
 
         $data['starts_at'] = Carbon::parse(
-            $validated['starts_at'],
+            $data['starts_at'],
             $timezone
         )->utc();
 
-        $data['ends_at'] = !empty($validated['ends_at'])
-            ? Carbon::parse($validated['ends_at'], $timezone)->utc()
+        $data['ends_at'] = !empty($data['ends_at'])
+            ? Carbon::parse($data['ends_at'], $timezone)->utc()
             : null;
 
         $data = $this->handleVenue($data);
-        $data = $this->handleImages($request, $data);
 
         if ($data['status'] === Event::STATUS_PUBLISHED) {
             $data['published_at'] = $event->published_at ?? now();
@@ -234,10 +285,41 @@ class EventController extends Controller
             $data['published_at'] = null;
         }
 
-        $event->update($data);
+        DB::transaction(function () use (
+            $event,
+            $data,
+            $categoryIds,
+            $artistIds,
+            $posterMediaId,
+            $coverMediaId,
+            $removePosterMedia,
+            $removeCoverMedia
+        ) {
+            $event->update($data);
 
-        $event->categories()->sync($validated['category_ids'] ?? []);
-        $event->artists()->sync($validated['artist_ids'] ?? []);
+            $event->categories()->sync($categoryIds);
+            $event->artists()->sync($artistIds);
+
+            if ($posterMediaId) {
+                $this->attachMediaToCollection(
+                    $event,
+                    $posterMediaId,
+                    'poster'
+                );
+            } elseif ($removePosterMedia) {
+                $this->detachMediaFromCollection($event, 'poster');
+            }
+
+            if ($coverMediaId) {
+                $this->attachMediaToCollection(
+                    $event,
+                    $coverMediaId,
+                    'cover'
+                );
+            } elseif ($removeCoverMedia) {
+                $this->detachMediaFromCollection($event, 'cover');
+            }
+        });
 
         return redirect()
             ->route('admin.events.edit', $event)
@@ -246,6 +328,7 @@ class EventController extends Controller
 
     /**
      * Suppression logique d'un événement.
+     * Les médias restent dans la médiathèque.
      */
     public function destroy(Event $event): RedirectResponse
     {
@@ -254,6 +337,41 @@ class EventController extends Controller
         return redirect()
             ->route('admin.events.index')
             ->with('success', 'L’événement a été supprimé.');
+    }
+
+    /**
+     * Données communes aux formulaires.
+     */
+    private function formData(): array
+    {
+        return [
+            'categories' => EventCategory::active()
+                ->ordered()
+                ->get(),
+
+            'artists' => Artist::query()
+                ->orderBy('name')
+                ->get(),
+
+            'venues' => DirectoryEntry::query()
+                ->orderBy('name')
+                ->get(),
+
+            'mediaLibrary' => $this->availableImages(),
+        ];
+    }
+
+    /**
+     * Images actives de la médiathèque.
+     */
+    private function availableImages()
+    {
+        return Media::query()
+            ->where('is_archived', false)
+            ->where('mime_type', 'like', 'image/%')
+            ->latest()
+            ->limit(150)
+            ->get();
     }
 
     /**
@@ -317,15 +435,34 @@ class EventController extends Controller
 
             'is_featured' => ['nullable', 'boolean'],
 
-            'poster' => ['nullable', 'image', 'max:5120'],
-            'cover_image' => ['nullable', 'image', 'max:5120'],
             'cover_image_alt' => ['nullable', 'string', 'max:255'],
 
+            'selected_poster_media_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('medias', 'id')->where(function ($query) {
+                    $query->where('is_archived', false)
+                        ->where('mime_type', 'like', 'image/%');
+                }),
+            ],
+
+            'selected_cover_media_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('medias', 'id')->where(function ($query) {
+                    $query->where('is_archived', false)
+                        ->where('mime_type', 'like', 'image/%');
+                }),
+            ],
+
+            'remove_poster_media' => ['nullable', 'boolean'],
+            'remove_cover_media' => ['nullable', 'boolean'],
+
             'category_ids' => ['nullable', 'array'],
-            'category_ids.*' => ['integer', 'exists:event_categories,id'],
+            'category_ids.*' => ['integer', 'distinct', 'exists:event_categories,id'],
 
             'artist_ids' => ['nullable', 'array'],
-            'artist_ids.*' => ['integer', 'exists:artists,id'],
+            'artist_ids.*' => ['integer', 'distinct', 'exists:artists,id'],
         ]);
     }
 
@@ -334,17 +471,25 @@ class EventController extends Controller
      */
     private function makeUniqueSlug(string $value, ?Event $event = null): string
     {
-        $slug = Str::slug($value);
-        $originalSlug = $slug;
+        $baseSlug = Str::slug($value);
+
+        if ($baseSlug === '') {
+            $baseSlug = 'evenement';
+        }
+
+        $slug = $baseSlug;
         $counter = 2;
 
         while (
             Event::withTrashed()
             ->where('slug', $slug)
-            ->when($event, fn($query) => $query->where('id', '!=', $event->id))
+            ->when(
+                $event,
+                fn($query) => $query->where('id', '!=', $event->id)
+            )
             ->exists()
         ) {
-            $slug = $originalSlug . '-' . $counter;
+            $slug = $baseSlug . '-' . $counter;
             $counter++;
         }
 
@@ -376,18 +521,75 @@ class EventController extends Controller
     }
 
     /**
-     * Gestion des fichiers téléversés.
+     * Associe un média à une collection de l'événement.
      */
-    private function handleImages(Request $request, array $data): array
-    {
-        if ($request->hasFile('poster')) {
-            $data['poster'] = $request->file('poster')->store('events/posters', 'public');
+    private function attachMediaToCollection(
+        Event $event,
+        int $mediaId,
+        string $collection
+    ): void {
+        $media = Media::query()
+            ->whereKey($mediaId)
+            ->where('is_archived', false)
+            ->where('mime_type', 'like', 'image/%')
+            ->firstOrFail();
+
+        $altText = $collection === 'cover'
+            ? (request()->input('cover_image_alt') ?: $media->alt_text ?: $event->name)
+            : ($media->alt_text ?: $event->name);
+
+        $this->deleteCollectionPivot($event, $collection);
+
+        $legacyField = $collection === 'poster' ? 'poster' : 'cover_image';
+
+        $attributes = [
+            $legacyField => $media->path,
+        ];
+
+        if ($collection === 'cover') {
+            $attributes['cover_image_alt'] = $altText;
         }
 
-        if ($request->hasFile('cover_image')) {
-            $data['cover_image'] = $request->file('cover_image')->store('events/covers', 'public');
-        }
+        $event->forceFill($attributes)->save();
 
-        return $data;
+        $event->media()->attach($media->id, [
+            'collection_name' => $collection,
+            'sort_order' => 0,
+            'alt_text_override' => $altText,
+            'is_featured' => true,
+        ]);
+    }
+
+    /**
+     * Retire l'association sans supprimer le média.
+     */
+    private function detachMediaFromCollection(
+        Event $event,
+        string $collection
+    ): void {
+        $this->deleteCollectionPivot($event, $collection);
+
+        $attributes = $collection === 'poster'
+            ? ['poster' => null]
+            : [
+                'cover_image' => null,
+                'cover_image_alt' => null,
+            ];
+
+        $event->forceFill($attributes)->save();
+    }
+
+    /**
+     * Supprime uniquement les associations d'une collection donnée.
+     */
+    private function deleteCollectionPivot(
+        Event $event,
+        string $collection
+    ): void {
+        DB::table('mediables')
+            ->where('mediable_type', $event->getMorphClass())
+            ->where('mediable_id', $event->id)
+            ->where('collection_name', $collection)
+            ->delete();
     }
 }

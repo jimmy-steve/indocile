@@ -277,26 +277,60 @@
 
                                     <div class="directory-entry-visual">
 
-                                        @if ($entry->cover_image)
-                                            <img src="{{ asset('storage/' . $entry->cover_image) }}"
-                                                alt="{{ $entry->cover_image_alt ?: $entry->name }}">
-                                        @elseif ($entry->logo)
+                                        @php
+                                            // Médias associés depuis la médiathèque.
+                                            $coverMedia = $entry->media->firstWhere('pivot.collection_name', 'cover');
+
+                                            $logoMedia = $entry->media->firstWhere('pivot.collection_name', 'logo');
+
+                                            // Priorité aux médias de la médiathèque.
+                                            $coverUrl =
+                                                $coverMedia?->url ??
+                                                ($entry->cover_image
+                                                    ? Storage::disk('public')->url($entry->cover_image)
+                                                    : null);
+
+                                            $logoUrl =
+                                                $logoMedia?->url ??
+                                                ($entry->logo ? Storage::disk('public')->url($entry->logo) : null);
+
+                                            $coverAlt =
+                                                $coverMedia?->pivot?->alt_text_override ?:
+                                                $coverMedia?->alt_text ?:
+                                                $entry->cover_image_alt ?:
+                                                $entry->name;
+
+                                            $logoAlt = $logoMedia?->alt_text ?: $entry->name;
+                                        @endphp
+
+                                        {{-- IMAGE DE COUVERTURE --}}
+                                        @if ($coverUrl)
+                                            <img src="{{ $coverUrl }}" alt="{{ $coverAlt }}"
+                                                loading="lazy">
+
+                                            {{-- LOGO --}}
+                                        @elseif ($logoUrl)
                                             <div class="directory-logo-background">
-                                                <img src="{{ asset('storage/' . $entry->logo) }}"
-                                                    alt="{{ $entry->name }}">
+                                                <img src="{{ $logoUrl }}" alt="{{ $logoAlt }}"
+                                                    loading="lazy">
                                             </div>
+
+                                            {{-- IMAGE PAR DÉFAUT --}}
                                         @else
                                             <div class="directory-placeholder">
                                                 <i class="bi bi-buildings"></i>
                                             </div>
                                         @endif
 
+                                        {{-- À LA UNE --}}
                                         @if ($entry->is_featured)
                                             <span class="directory-featured">
-                                                <i class="bi bi-star-fill me-1"></i> À LA UNE
+                                                <i class="bi bi-star-fill me-1"></i>
+                                                À LA UNE
                                             </span>
                                         @endif
 
+                                        {{-- STATUT --}}
                                         @if ($entry->status === 'published')
                                             <span class="directory-status published">PUBLIÉ</span>
                                         @elseif ($entry->status === 'draft')

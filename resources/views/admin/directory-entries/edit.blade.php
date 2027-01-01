@@ -17,12 +17,16 @@
         <div class="container-fluid">
             @if ($errors->any())
                 <div class="alert alert-danger">
-                    <strong>Certains champs nécessitent une correction.</strong>
-                    <ul class="mb-0 mt-2">
-                        @foreach ($errors->all() as $error)
-                            <li>{{ $error }}</li>
+                    <strong>Erreurs de validation :</strong>
+
+                    @foreach ($errors->messages() as $field => $messages)
+                        @foreach ($messages as $message)
+                            <div>
+                                Champ : <strong>{{ $field }}</strong>
+                                — {{ $message }}
+                            </div>
                         @endforeach
-                    </ul>
+                    @endforeach
                 </div>
             @endif
 

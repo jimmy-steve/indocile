@@ -172,32 +172,256 @@
         </div>
 
         {{-- IMAGE --}}
+
+        {{-- IMAGE PRINCIPALE / MÉDIATHÈQUE --}}
         <div class="ind-admin-panel mb-4">
-            <div class="ind-admin-panel-heading">
+
+            <div class="ind-admin-panel-heading d-flex justify-content-between align-items-center">
                 IMAGE À LA UNE
+                <span class="badge bg-danger">MÉDIATHÈQUE</span>
             </div>
 
             <div class="p-4">
 
-                @if ($editing && $article->featured_image)
-                    <img src="{{ asset('storage/' . $article->featured_image) }}" class="img-fluid mb-3"
-                        alt="{{ $article->featured_image_alt }}">
-                @endif
+                <input type="hidden" name="selected_media_id" id="selected_media_id"
+                    value="{{ old('selected_media_id', $selectedFeaturedMedia?->id) }}">
 
-                <input type="file" name="featured_image" class="form-control" accept="image/*">
+                <div id="featured-media-preview" class="mb-3">
 
-                <div class="form-text">
-                    JPG, PNG ou WebP. Maximum 5 Mo.
+                    @if ($selectedFeaturedMedia)
+                        <img src="{{ $selectedFeaturedMedia->url }}" class="img-fluid w-100"
+                            style="max-height:240px;object-fit:cover;" alt="{{ $selectedFeaturedMedia->alt_text }}">
+                        <div class="small text-muted mt-2">
+                            Image sélectionnée dans la médiathèque
+                        </div>
+                    @elseif($editing && $article->featured_image)
+                        <img src="{{ asset('storage/' . $article->featured_image) }}" class="img-fluid w-100"
+                            style="max-height:240px;object-fit:cover;" alt="{{ $article->featured_image_alt }}">
+                        <div class="small text-muted mt-2">
+                            Ancienne image de l'article
+                        </div>
+                    @else
+                        <div class="text-center p-4 bg-light border">
+                            <i class="bi bi-image text-muted fs-1"></i>
+                            <p class="small text-muted mb-0 mt-2">
+                                Aucune image principale sélectionnée.
+                            </p>
+                        </div>
+                    @endif
+
+                </div>
+
+                <button type="button" class="btn btn-danger w-100 fw-bold" data-bs-toggle="modal"
+                    data-bs-target="#articleMediaPicker">
+                    <i class="bi bi-images me-2"></i>
+                    CHOISIR DANS LA MÉDIATHÈQUE
+                </button>
+
+                <div class="form-text mt-2">
+                    Sélectionne une image déjà importée dans INDOCILE.
+                    Le fichier original ne sera pas dupliqué.
                 </div>
 
                 <div class="mt-3">
-                    <label class="form-label fw-bold">Texte alternatif</label>
-                    <input type="text" name="featured_image_alt" class="form-control"
-                        value="{{ old('featured_image_alt', $article->featured_image_alt ?? '') }}">
+                    <label class="form-label fw-bold">
+                        Texte alternatif de l'image
+                    </label>
+
+                    <input type="text" name="featured_image_alt" id="featured_image_alt" class="form-control"
+                        maxlength="255"
+                        value="{{ old('featured_image_alt', $article->featured_image_alt ?? $selectedFeaturedMedia?->alt_text) }}"
+                        placeholder="Décris l'image pour l'accessibilité et le référencement">
+                </div>
+
+                <div class="form-check mt-3">
+                    <input type="checkbox" name="remove_featured_media" value="1" class="form-check-input"
+                        id="remove_featured_media">
+
+                    <label class="form-check-label" for="remove_featured_media">
+                        Retirer l'image principale de cet article
+                    </label>
                 </div>
 
             </div>
         </div>
+
+        {{-- FENÊTRE DE SÉLECTION DES MÉDIAS --}}
+        <div class="modal fade" id="articleMediaPicker" tabindex="-1" aria-labelledby="articleMediaPickerLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-scrollable">
+
+                <div class="modal-content">
+
+                    <div class="modal-header bg-dark text-white">
+                        <div>
+                            <div class="small text-danger fw-bold">
+                                INDOCILE / MÉDIATHÈQUE
+                            </div>
+
+                            <h5 class="modal-title fw-bold" id="articleMediaPickerLabel">
+                                CHOISIR UNE IMAGE
+                            </h5>
+                        </div>
+
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                            aria-label="Fermer"></button>
+                    </div>
+
+                    <div class="modal-body">
+
+                        @if ($mediaLibrary->isNotEmpty())
+
+                            <div class="row g-3" id="article-media-grid">
+
+                                @foreach ($mediaLibrary as $media)
+                                    <div class="col-6 col-md-4 col-lg-3">
+
+                                        <button type="button"
+                                            class="article-media-option w-100 text-start border bg-white p-2"
+                                            data-media-id="{{ $media->id }}" data-media-url="{{ $media->url }}"
+                                            data-media-title="{{ $media->title ?: $media->original_name }}"
+                                            data-media-alt="{{ $media->alt_text }}">
+
+                                            <img src="{{ $media->url }}"
+                                                alt="{{ $media->alt_text ?: $media->original_name }}" class="w-100"
+                                                style="height:145px;object-fit:cover;" loading="lazy">
+
+                                            <span class="d-block small fw-bold mt-2 text-dark text-truncate">
+                                                {{ $media->title ?: $media->original_name }}
+                                            </span>
+
+                                            <span class="d-block text-muted" style="font-size:.7rem;">
+                                                {{ $media->formatted_size }}
+                                            </span>
+
+                                        </button>
+
+                                    </div>
+                                @endforeach
+
+                            </div>
+                        @else
+                            <div class="text-center py-5">
+                                <i class="bi bi-images fs-1 text-muted"></i>
+
+                                <h5 class="fw-bold mt-3">
+                                    TA MÉDIATHÈQUE EST VIDE
+                                </h5>
+
+                                <p class="text-muted">
+                                    Importe d'abord des images dans la médiathèque.
+                                </p>
+
+                                <a href="{{ route('admin.media.create') }}" class="btn btn-danger">
+                                    <i class="bi bi-cloud-arrow-up me-2"></i>
+                                    IMPORTER DES IMAGES
+                                </a>
+                            </div>
+
+                        @endif
+
+                    </div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                            ANNULER
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <style>
+            .article-media-option {
+                transition: .2s ease;
+            }
+
+            .article-media-option:hover {
+                border-color: #c62828 !important;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, .10);
+                transform: translateY(-2px);
+            }
+
+            .article-media-option.selected {
+                border: 3px solid #c62828 !important;
+                background: #fff5f5 !important;
+            }
+        </style>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+
+                const mediaInput = document.getElementById('selected_media_id');
+                const preview = document.getElementById('featured-media-preview');
+                const altInput = document.getElementById('featured_image_alt');
+                const removeCheckbox = document.getElementById('remove_featured_media');
+
+                const options = document.querySelectorAll('.article-media-option');
+
+                options.forEach(option => {
+
+                    option.addEventListener('click', function() {
+
+                        const mediaId = this.dataset.mediaId;
+                        const mediaUrl = this.dataset.mediaUrl;
+                        const mediaTitle = this.dataset.mediaTitle;
+                        const mediaAlt = this.dataset.mediaAlt || '';
+
+                        mediaInput.value = mediaId;
+
+                        if (removeCheckbox) {
+                            removeCheckbox.checked = false;
+                        }
+
+                        if (altInput && !altInput.value) {
+                            altInput.value = mediaAlt;
+                        }
+
+                        preview.innerHTML = `
+                <img
+                    src="${mediaUrl}"
+                    class="img-fluid w-100"
+                    style="max-height:240px;object-fit:cover;"
+                    alt=""
+                >
+                <div class="small text-success fw-bold mt-2">
+                    <i class="bi bi-check-circle-fill me-1"></i>
+                    ${this.dataset.mediaTitle}
+                </div>
+            `;
+
+                        options.forEach(item => item.classList.remove('selected'));
+                        this.classList.add('selected');
+
+                        const modalElement = document.getElementById('articleMediaPicker');
+                        const modal = bootstrap.Modal.getInstance(modalElement);
+
+                        if (modal) {
+                            modal.hide();
+                        }
+                    });
+                });
+
+                if (removeCheckbox) {
+                    removeCheckbox.addEventListener('change', function() {
+                        if (this.checked) {
+                            mediaInput.value = '';
+                            preview.innerHTML = `
+                    <div class="text-center p-4 bg-light border">
+                        <i class="bi bi-image text-muted fs-1"></i>
+                        <p class="small text-muted mb-0 mt-2">
+                            L'image principale sera retirée de cet article.
+                        </p>
+                    </div>
+                `;
+                        }
+                    });
+                }
+
+            });
+        </script>
+
 
     </div>
 

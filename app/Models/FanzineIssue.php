@@ -6,10 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use App\Models\Concerns\HasMedia;
+use App\Models\FanzineContributor;
 
 class FanzineIssue extends Model
 {
     use SoftDeletes;
+    use HasMedia;
 
     public const STATUS_DRAFT = 'draft';
     public const STATUS_PUBLISHED = 'published';
@@ -57,12 +60,24 @@ class FanzineIssue extends Model
         return $this->belongsTo(Fanzine::class);
     }
 
+    // public function contributors(): BelongsToMany
+    // {
+    //     return $this->belongsToMany(
+    //         FanzineContributor::class,
+    //         'fanzine_issue_contributor'
+    //     )->withPivot('role')->withTimestamps();
+    // }
+
     public function contributors(): BelongsToMany
     {
         return $this->belongsToMany(
             FanzineContributor::class,
-            'fanzine_issue_contributor'
-        )->withPivot('role')->withTimestamps();
+            'fanzine_issue_contributor',
+            'fanzine_issue_id',
+            'fanzine_contributor_id'
+        )
+            ->withPivot('role')
+            ->withTimestamps();
     }
 
     public function scopePublished($query)

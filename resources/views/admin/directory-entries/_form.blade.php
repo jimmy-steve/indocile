@@ -1,8 +1,17 @@
 @php
     $isEdit = isset($entry);
+
     $selectedCategories = old('category_ids', $isEdit ? $entry->categories->pluck('id')->all() : []);
 
     $socialLinks = old('social_links', $isEdit ? $entry->social_links ?? [] : []);
+
+    $logoMedia = $selectedLogoMedia ?? ($isEdit ? $entry->mediaCollection('logo')->first() : null);
+
+    $coverMedia = $selectedCoverMedia ?? ($isEdit ? $entry->mediaCollection('cover')->first() : null);
+
+    $logoUrl = $logoMedia?->url ?? ($isEdit && $entry->logo ? asset('storage/' . $entry->logo) : null);
+
+    $coverUrl = $coverMedia?->url ?? ($isEdit && $entry->cover_image ? asset('storage/' . $entry->cover_image) : null);
 @endphp
 
 <form action="{{ $isEdit ? route('admin.directory-entries.update', $entry) : route('admin.directory-entries.store') }}"
@@ -122,8 +131,9 @@
                 <div class="card-body">
                     @foreach (['facebook' => 'Facebook', 'instagram' => 'Instagram', 'youtube' => 'YouTube', 'bandcamp' => 'Bandcamp', 'other' => 'Autre lien'] as $key => $label)
                         <div class="mb-3">
-                            <label for="social_{{ $key }}"
-                                class="form-label fw-bold">{{ strtoupper($label) }}</label>
+                            <label for="social_{{ $key }}" class="form-label fw-bold">
+                                {{ strtoupper($label) }}
+                            </label>
                             <input type="url" id="social_{{ $key }}"
                                 name="social_links[{{ $key }}]" class="form-control"
                                 value="{{ $socialLinks[$key] ?? '' }}" placeholder="https://">
@@ -136,6 +146,7 @@
         {{-- PUBLICATION ET MÉDIAS --}}
         <div class="col-lg-4">
 
+            {{-- PUBLICATION --}}
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-dark text-white fw-bold">
                     <i class="bi bi-sliders me-2"></i> PUBLICATION
@@ -197,16 +208,52 @@
 
             {{-- LOGO --}}
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-dark text-white fw-bold">LOGO</div>
-                <div class="card-body">
-                    @if (!empty($entry?->logo))
-                        <img src="{{ asset('storage/' . $entry->logo) }}" class="img-fluid rounded border mb-3"
-                            alt="Logo actuel">
-                    @endif
+                <div class="card-header bg-dark text-white fw-bold">
+                    <i class="bi bi-image me-2"></i> LOGO
+                </div>
 
+                <div class="card-body">
+
+                    <div id="directory-logo-preview" class="mb-3 text-center">
+                        @if ($logoUrl)
+                            <img src="{{ $logoUrl }}" class="img-fluid rounded border"
+                                style="max-height:180px; object-fit:contain;" alt="Logo sélectionné">
+                        @else
+                            <div class="border rounded bg-light p-4 text-muted">
+                                <i class="bi bi-image fs-1"></i>
+                                <div class="small mt-2">Aucun logo sélectionné</div>
+                            </div>
+                        @endif
+                    </div>
+
+                    <input type="hidden" name="selected_logo_media_id" id="selected_logo_media_id"
+                        value="{{ old('selected_logo_media_id', $logoMedia?->id) }}">
+
+                    <button type="button" class="btn btn-outline-dark w-100 mb-2" data-bs-toggle="modal"
+                        data-bs-target="#directoryLogoMediaModal">
+                        <i class="bi bi-images me-1"></i>
+                        CHOISIR DANS LA MÉDIATHÈQUE
+                    </button>
+
+                    <button type="button" class="btn btn-outline-danger btn-sm w-100" id="remove-directory-logo">
+                        <i class="bi bi-x-circle me-1"></i>
+                        RETIRER LE LOGO
+                    </button>
+
+                    <input type="hidden" name="remove_logo_media" id="remove_logo_media" value="0">
+
+                    <hr>
+
+                    <label class="form-label fw-bold">OU TÉLÉVERSER UN NOUVEAU LOGO</label>
                     <input type="file" name="logo" class="form-control" accept="image/*">
-                    <small class="text-muted">Image recommandée : format carré. Maximum 5 Mo.</small>
+
+                    <small class="text-muted">Format carré recommandé. Maximum 5 Mo.</small>
+
                     @error('logo')
+                        <div class="text-danger small mt-2">{{ $message }}</div>
+                    @enderror
+
+                    @error('selected_logo_media_id')
                         <div class="text-danger small mt-2">{{ $message }}</div>
                     @enderror
                 </div>
@@ -214,30 +261,69 @@
 
             {{-- COUVERTURE --}}
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-dark text-white fw-bold">IMAGE DE COUVERTURE</div>
-                <div class="card-body">
-                    @if (!empty($entry?->cover_image))
-                        <img src="{{ asset('storage/' . $entry->cover_image) }}"
-                            class="img-fluid rounded border mb-3" alt="{{ $entry->cover_image_alt }}">
-                    @endif
+                <div class="card-header bg-dark text-white fw-bold">
+                    <i class="bi bi-card-image me-2"></i> IMAGE DE COUVERTURE
+                </div>
 
+                <div class="card-body">
+
+                    <div id="directory-cover-preview" class="mb-3">
+                        @if ($coverUrl)
+                            <img src="{{ $coverUrl }}" class="img-fluid rounded border w-100"
+                                style="max-height:200px; object-fit:cover;"
+                                alt="{{ $entry->cover_image_alt ?? 'Couverture sélectionnée' }}">
+                        @else
+                            <div class="border rounded bg-light p-4 text-center text-muted">
+                                <i class="bi bi-card-image fs-1"></i>
+                                <div class="small mt-2">Aucune couverture sélectionnée</div>
+                            </div>
+                        @endif
+                    </div>
+
+                    <input type="hidden" name="selected_cover_media_id" id="selected_cover_media_id"
+                        value="{{ old('selected_cover_media_id', $coverMedia?->id) }}">
+
+                    <button type="button" class="btn btn-outline-dark w-100 mb-2" data-bs-toggle="modal"
+                        data-bs-target="#directoryCoverMediaModal">
+                        <i class="bi bi-images me-1"></i>
+                        CHOISIR DANS LA MÉDIATHÈQUE
+                    </button>
+
+                    <button type="button" class="btn btn-outline-danger btn-sm w-100" id="remove-directory-cover">
+                        <i class="bi bi-x-circle me-1"></i>
+                        RETIRER LA COUVERTURE
+                    </button>
+
+                    <input type="hidden" name="remove_cover_media" id="remove_cover_media" value="0">
+
+                    <hr>
+
+                    <label class="form-label fw-bold">OU TÉLÉVERSER UNE NOUVELLE IMAGE</label>
                     <input type="file" name="cover_image" class="form-control mb-3" accept="image/*">
 
-                    <label for="cover_image_alt" class="form-label fw-bold">TEXTE ALTERNATIF</label>
+                    <label for="cover_image_alt" class="form-label fw-bold">
+                        TEXTE ALTERNATIF
+                    </label>
+
                     <input type="text" name="cover_image_alt" id="cover_image_alt" class="form-control"
                         value="{{ old('cover_image_alt', $entry->cover_image_alt ?? '') }}"
                         placeholder="Décrivez brièvement l'image">
 
                     <small class="text-muted">Maximum 8 Mo.</small>
+
                     @error('cover_image')
+                        <div class="text-danger small mt-2">{{ $message }}</div>
+                    @enderror
+
+                    @error('selected_cover_media_id')
                         <div class="text-danger small mt-2">{{ $message }}</div>
                     @enderror
                 </div>
             </div>
-
         </div>
     </div>
 
+    {{-- ACTIONS --}}
     <div class="d-flex justify-content-between flex-wrap gap-2 mt-2">
         <a href="{{ route('admin.directory-entries.index') }}" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left me-1"></i> RETOUR
@@ -249,3 +335,165 @@
         </button>
     </div>
 </form>
+
+{{-- MODALE MÉDIATHÈQUE : LOGO --}}
+<div class="modal fade" id="directoryLogoMediaModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-images me-2"></i> CHOISIR UN LOGO
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="row g-3">
+                    @forelse ($mediaLibrary as $media)
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <button type="button" class="directory-media-choice w-100 border rounded p-2 bg-white"
+                                data-media-id="{{ $media->id }}" data-media-url="{{ $media->url }}"
+                                data-media-alt="{{ $media->alt_text ?? ($media->title ?? $media->original_name) }}"
+                                data-target="logo">
+
+                                <img src="{{ $media->url }}" class="img-fluid rounded"
+                                    style="height:110px;width:100%;object-fit:contain;" alt="">
+
+                                <div class="small text-truncate mt-2">
+                                    {{ $media->title ?? $media->original_name }}
+                                </div>
+                            </button>
+                        </div>
+                    @empty
+                        <div class="col-12 text-center text-muted py-5">
+                            <i class="bi bi-images fs-1"></i>
+                            <p class="mt-2">Aucune image disponible dans la médiathèque.</p>
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- MODALE MÉDIATHÈQUE : COUVERTURE --}}
+<div class="modal fade" id="directoryCoverMediaModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-images me-2"></i> CHOISIR UNE COUVERTURE
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="row g-3">
+                    @forelse ($mediaLibrary as $media)
+                        <div class="col-6 col-md-3 col-lg-2">
+                            <button type="button" class="directory-media-choice w-100 border rounded p-2 bg-white"
+                                data-media-id="{{ $media->id }}" data-media-url="{{ $media->url }}"
+                                data-media-alt="{{ $media->alt_text ?? ($media->title ?? $media->original_name) }}"
+                                data-target="cover">
+
+                                <img src="{{ $media->url }}" class="img-fluid rounded"
+                                    style="height:110px;width:100%;object-fit:cover;" alt="">
+
+                                <div class="small text-truncate mt-2">
+                                    {{ $media->title ?? $media->original_name }}
+                                </div>
+                            </button>
+                        </div>
+                    @empty
+                        <div class="col-12 text-center text-muted py-5">
+                            <i class="bi bi-images fs-1"></i>
+                            <p class="mt-2">Aucune image disponible dans la médiathèque.</p>
+                        </div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .directory-media-choice {
+        cursor: pointer;
+        transition: .2s ease;
+    }
+
+    .directory-media-choice:hover {
+        border-color: #dc3545 !important;
+        transform: translateY(-3px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+    }
+
+    .directory-media-choice.selected {
+        border: 2px solid #dc3545 !important;
+        background: #fff5f5 !important;
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+
+        document.querySelectorAll('.directory-media-choice').forEach(function(button) {
+            button.addEventListener('click', function() {
+
+                const mediaId = this.dataset.mediaId;
+                const mediaUrl = this.dataset.mediaUrl;
+                const mediaAlt = this.dataset.mediaAlt || '';
+
+                if (this.dataset.target === 'logo') {
+                    document.getElementById('selected_logo_media_id').value = mediaId;
+                    document.getElementById('remove_logo_media').value = '0';
+
+                    document.getElementById('directory-logo-preview').innerHTML = `
+                    <img src="${mediaUrl}" class="img-fluid rounded border"
+                        style="max-height:180px;object-fit:contain;" alt="">
+                `;
+                }
+
+                if (this.dataset.target === 'cover') {
+                    document.getElementById('selected_cover_media_id').value = mediaId;
+                    document.getElementById('remove_cover_media').value = '0';
+
+                    document.getElementById('directory-cover-preview').innerHTML = `
+                    <img src="${mediaUrl}" class="img-fluid rounded border w-100"
+                        style="max-height:200px;object-fit:cover;" alt="">
+                `;
+
+                    document.getElementById('cover_image_alt').value = mediaAlt;
+                }
+
+                const modalElement = this.closest('.modal');
+                bootstrap.Modal.getOrCreateInstance(modalElement).hide();
+            });
+        });
+
+        document.getElementById('remove-directory-logo')?.addEventListener('click', function() {
+            document.getElementById('selected_logo_media_id').value = '';
+            document.getElementById('remove_logo_media').value = '1';
+
+            document.getElementById('directory-logo-preview').innerHTML = `
+            <div class="border rounded bg-light p-4 text-muted text-center">
+                <i class="bi bi-image fs-1"></i>
+                <div class="small mt-2">Aucun logo sélectionné</div>
+            </div>
+        `;
+        });
+
+        document.getElementById('remove-directory-cover')?.addEventListener('click', function() {
+            document.getElementById('selected_cover_media_id').value = '';
+            document.getElementById('remove_cover_media').value = '1';
+
+            document.getElementById('directory-cover-preview').innerHTML = `
+            <div class="border rounded bg-light p-4 text-muted text-center">
+                <i class="bi bi-card-image fs-1"></i>
+                <div class="small mt-2">Aucune couverture sélectionnée</div>
+            </div>
+        `;
+        });
+
+    });
+</script>

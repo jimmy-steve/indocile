@@ -284,39 +284,486 @@
     </div>
 
     {{-- IMAGES --}}
+
+    {{-- MÉDIATHÈQUE / AFFICHAGE --}}
+    @php
+        $posterMediaId = old('selected_poster_media_id', $selectedPosterMedia?->id);
+        $coverMediaId = old('selected_cover_media_id', $selectedCoverMedia?->id);
+
+        $posterPreview =
+            $selectedPosterMedia?->url ?? ($event?->poster ? Storage::disk('public')->url($event->poster) : null);
+
+        $coverPreview =
+            $selectedCoverMedia?->url ??
+            ($event?->cover_image ? Storage::disk('public')->url($event->cover_image) : null);
+
+        $coverAlt = old('cover_image_alt', $event?->cover_image_alt ?? ($selectedCoverMedia?->alt_text ?? ''));
+    @endphp
+
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white py-3">
-            <strong><i class="bi bi-images text-danger me-2"></i>IMAGES ET AFFICHAGE</strong>
+            <strong>
+                <i class="bi bi-images text-danger me-2"></i>
+                MÉDIATHÈQUE / AFFICHAGE
+            </strong>
         </div>
 
         <div class="card-body">
+
+            <input type="hidden" name="selected_poster_media_id" id="selected_poster_media_id"
+                value="{{ $posterMediaId }}">
+
+            <input type="hidden" name="selected_cover_media_id" id="selected_cover_media_id"
+                value="{{ $coverMediaId }}">
+
+            <input type="hidden" name="remove_poster_media" id="remove_poster_media" value="0">
+
+            <input type="hidden" name="remove_cover_media" id="remove_cover_media" value="0">
+
             <div class="row g-4">
-                <div class="col-md-6">
-                    <label class="form-label fw-bold">Affiche de l'événement</label>
-                    <input type="file" name="poster" class="form-control" accept="image/*">
-                    @if ($isEdit && $event->poster)
-                        <img src="{{ Storage::disk('public')->url($event->poster) }}" class="img-thumbnail mt-2"
-                            style="max-height:180px" alt="Affiche actuelle">
-                    @endif
+
+                {{-- AFFICHE --}}
+                <div class="col-lg-6">
+
+                    <div class="event-media-card">
+
+                        <span class="event-media-kicker">01 / AFFICHE</span>
+
+                        <h5>Affiche officielle</h5>
+
+                        <div class="event-media-preview" id="posterPreview">
+
+                            @if ($posterPreview)
+                                <img src="{{ $posterPreview }}" alt="Affiche de l'événement">
+                            @else
+                                <div class="event-media-empty">
+                                    <i class="bi bi-file-image"></i>
+                                    <span>AUCUNE AFFICHE</span>
+                                </div>
+                            @endif
+
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+
+                            <button type="button" class="btn btn-danger btn-sm event-open-media"
+                                data-target="poster">
+                                <i class="bi bi-images"></i>
+                                Choisir une affiche
+                            </button>
+
+                            <button type="button" class="btn btn-outline-secondary btn-sm event-remove-media"
+                                data-target="poster" {{ $posterPreview ? '' : 'disabled' }}>
+                                <i class="bi bi-trash3"></i>
+                                Retirer
+                            </button>
+
+                        </div>
+
+                    </div>
+
                 </div>
 
-                <div class="col-md-6">
-                    <label class="form-label fw-bold">Image de couverture</label>
-                    <input type="file" name="cover_image" class="form-control" accept="image/*">
-                    @if ($isEdit && $event->cover_image)
-                        <img src="{{ Storage::disk('public')->url($event->cover_image) }}" class="img-thumbnail mt-2"
-                            style="max-height:180px" alt="Couverture actuelle">
-                    @endif
+                {{-- COUVERTURE --}}
+                <div class="col-lg-6">
+
+                    <div class="event-media-card">
+
+                        <span class="event-media-kicker">02 / COUVERTURE</span>
+
+                        <h5>Image de couverture</h5>
+
+                        <div class="event-media-preview" id="coverPreview">
+
+                            @if ($coverPreview)
+                                <img src="{{ $coverPreview }}" alt="{{ $coverAlt ?: 'Couverture de l’événement' }}">
+                            @else
+                                <div class="event-media-empty">
+                                    <i class="bi bi-card-image"></i>
+                                    <span>AUCUNE COUVERTURE</span>
+                                </div>
+                            @endif
+
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+
+                            <button type="button" class="btn btn-danger btn-sm event-open-media"
+                                data-target="cover">
+                                <i class="bi bi-images"></i>
+                                Choisir une couverture
+                            </button>
+
+                            <button type="button" class="btn btn-outline-secondary btn-sm event-remove-media"
+                                data-target="cover" {{ $coverPreview ? '' : 'disabled' }}>
+                                <i class="bi bi-trash3"></i>
+                                Retirer
+                            </button>
+
+                        </div>
+
+                        <div class="mt-3">
+                            <label for="cover_image_alt" class="form-label fw-bold">
+                                Texte alternatif de la couverture
+                            </label>
+
+                            <input type="text" name="cover_image_alt" id="cover_image_alt" class="form-control"
+                                maxlength="255" value="{{ $coverAlt }}"
+                                placeholder="Décrivez l'image de couverture">
+                        </div>
+
+                    </div>
+
                 </div>
 
-                <div class="col-12">
-                    <label class="form-label fw-bold">Texte alternatif de l'image</label>
-                    <input type="text" name="cover_image_alt" class="form-control"
-                        value="{{ old('cover_image_alt', $event->cover_image_alt ?? '') }}">
+            </div>
+
+            <div class="alert alert-light border small mt-4 mb-0">
+                <i class="bi bi-info-circle text-danger me-1"></i>
+                Les images sélectionnées restent dans la médiathèque.
+                Les retirer de cet événement ne supprime pas les fichiers.
+            </div>
+
+            <div class="mt-3">
+                <a href="{{ route('admin.media.index') }}" target="_blank" class="btn btn-outline-dark btn-sm">
+                    <i class="bi bi-box-arrow-up-right"></i>
+                    Ouvrir la médiathèque
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    {{-- MODALE COMMUNE --}}
+    <div class="modal fade" id="eventMediaModal" tabindex="-1" aria-labelledby="eventMediaModalLabel"
+        aria-hidden="true">
+
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <div>
+                        <span class="event-media-kicker">INDOCILE / MÉDIATHÈQUE</span>
+                        <h5 class="modal-title" id="eventMediaModalLabel">
+                            Choisir une image
+                        </h5>
+                    </div>
+
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
+
+                <div class="modal-body">
+
+                    @if ($mediaLibrary->isNotEmpty())
+
+                        <div class="event-media-grid">
+
+                            @foreach ($mediaLibrary as $media)
+                                <button type="button" class="event-media-item" data-media-id="{{ $media->id }}"
+                                    data-media-url="{{ $media->url }}"
+                                    data-media-alt="{{ $media->alt_text ?? '' }}">
+
+                                    <div class="event-media-thumbnail">
+                                        <img src="{{ $media->url }}" alt="{{ $media->alt_text ?: $media->title }}"
+                                            loading="lazy">
+
+                                        <span class="event-media-check">
+                                            <i class="bi bi-check-lg"></i>
+                                        </span>
+                                    </div>
+
+                                    <span class="event-media-title">
+                                        {{ $media->title }}
+                                    </span>
+
+                                    <small>{{ $media->formatted_size }}</small>
+
+                                </button>
+                            @endforeach
+
+                        </div>
+                    @else
+                        <div class="text-center py-5">
+                            <i class="bi bi-images fs-1 text-danger"></i>
+                            <h5 class="mt-3">Aucune image disponible</h5>
+                            <p class="text-muted">
+                                Ajoutez des images à la médiathèque pour les utiliser ici.
+                            </p>
+
+                            <a href="{{ route('admin.media.create') }}" target="_blank" class="btn btn-danger">
+                                Ajouter un média
+                            </a>
+                        </div>
+
+                    @endif
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        Fermer
+                    </button>
+                </div>
+
             </div>
         </div>
     </div>
+
+    <style>
+        .event-media-card {
+            height: 100%;
+            padding: 20px;
+            background: #f5f0e8;
+            border: 1px solid #ded5c8;
+        }
+
+        .event-media-kicker {
+            display: block;
+            color: #d62839;
+            font-size: .7rem;
+            font-weight: 900;
+            letter-spacing: .12em;
+            margin-bottom: 8px;
+        }
+
+        .event-media-card h5 {
+            font-weight: 900;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        .event-media-preview {
+            width: 100%;
+            height: 260px;
+            background: #171717;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .event-media-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .event-media-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            color: #f5f0e8;
+            font-size: .8rem;
+            font-weight: 900;
+        }
+
+        .event-media-empty i {
+            font-size: 3rem;
+            color: #e63946;
+        }
+
+        .event-media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+            gap: 16px;
+        }
+
+        .event-media-item {
+            min-width: 0;
+            padding: 0;
+            border: 2px solid transparent;
+            background: #f5f0e8;
+            text-align: left;
+            transition: .2s ease;
+        }
+
+        .event-media-item:hover,
+        .event-media-item.is-selected {
+            border-color: #d62839;
+            transform: translateY(-2px);
+        }
+
+        .event-media-thumbnail {
+            position: relative;
+            aspect-ratio: 1;
+            background: #171717;
+            overflow: hidden;
+        }
+
+        .event-media-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .event-media-check {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            display: none;
+            width: 28px;
+            height: 28px;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            background: #d62839;
+            border-radius: 50%;
+        }
+
+        .event-media-item.is-selected .event-media-check {
+            display: flex;
+        }
+
+        .event-media-title {
+            display: block;
+            padding: 9px 9px 2px;
+            font-size: .8rem;
+            font-weight: 800;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+
+        .event-media-item small {
+            display: block;
+            padding: 0 9px 9px;
+            color: #777;
+            font-size: .7rem;
+        }
+
+        @media(max-width: 767px) {
+            .event-media-preview {
+                height: 220px;
+            }
+        }
+    </style>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+
+            const modalElement = document.getElementById('eventMediaModal');
+
+            if (!modalElement) return;
+
+            let activeTarget = null;
+
+            const fields = {
+                poster: {
+                    input: document.getElementById('selected_poster_media_id'),
+                    remove: document.getElementById('remove_poster_media'),
+                    preview: document.getElementById('posterPreview')
+                },
+                cover: {
+                    input: document.getElementById('selected_cover_media_id'),
+                    remove: document.getElementById('remove_cover_media'),
+                    preview: document.getElementById('coverPreview')
+                }
+            };
+
+            const modal = bootstrap.Modal.getOrCreateInstance(modalElement);
+
+            function updatePreview(target, url, alt) {
+                const field = fields[target];
+
+                field.preview.innerHTML = '';
+
+                const image = document.createElement('img');
+                image.src = url;
+                image.alt = alt || 'Image de l’événement';
+
+                field.preview.appendChild(image);
+
+                const removeButton = document.querySelector(
+                    '.event-remove-media[data-target="' + target + '"]'
+                );
+
+                if (removeButton) removeButton.disabled = false;
+            }
+
+            document.querySelectorAll('.event-open-media').forEach(button => {
+                button.addEventListener('click', function() {
+                    activeTarget = this.dataset.target;
+
+                    document.querySelectorAll('.event-media-item').forEach(item => {
+                        item.classList.remove('is-selected');
+
+                        if (item.dataset.mediaId === fields[activeTarget].input.value) {
+                            item.classList.add('is-selected');
+                        }
+                    });
+
+                    modal.show();
+                });
+            });
+
+            document.querySelectorAll('.event-media-item').forEach(item => {
+                item.addEventListener('click', function() {
+
+                    if (!activeTarget) return;
+
+                    const target = activeTarget;
+                    const field = fields[target];
+
+                    field.input.value = this.dataset.mediaId;
+                    field.remove.value = '0';
+
+                    updatePreview(
+                        target,
+                        this.dataset.mediaUrl,
+                        this.dataset.mediaAlt
+                    );
+
+                    if (target === 'cover') {
+                        const altInput = document.getElementById('cover_image_alt');
+
+                        if (!altInput.value.trim()) {
+                            altInput.value = this.dataset.mediaAlt;
+                        }
+                    }
+
+                    document.querySelectorAll('.event-media-item').forEach(element => {
+                        element.classList.remove('is-selected');
+                    });
+
+                    this.classList.add('is-selected');
+
+                    modal.hide();
+                });
+            });
+
+            document.querySelectorAll('.event-remove-media').forEach(button => {
+                button.addEventListener('click', function() {
+
+                    const target = this.dataset.target;
+                    const field = fields[target];
+
+                    field.input.value = '';
+                    field.remove.value = '1';
+
+                    field.preview.innerHTML = `
+                <div class="event-media-empty">
+                    <i class="bi bi-file-image"></i>
+                    <span>AUCUNE IMAGE</span>
+                </div>
+            `;
+
+                    this.disabled = true;
+
+                    if (target === 'cover') {
+                        document.getElementById('cover_image_alt').value = '';
+                    }
+
+                    document.querySelectorAll('.event-media-item').forEach(item => {
+                        item.classList.remove('is-selected');
+                    });
+                });
+            });
+
+        });
+    </script>
+
 
     {{-- PUBLICATION --}}
     <div class="card border-0 shadow-sm mb-4">

@@ -35,6 +35,10 @@ use App\Http\Controllers\Admin\DirectoryEntryController;
 use App\Http\Controllers\Admin\DirectoryCategoryController;
 use App\Http\Controllers\Admin\EventController;
 use App\Http\Controllers\Admin\EventCategoryController;
+use App\Http\Controllers\Admin\MediaController;
+use App\Http\Controllers\Admin\FanzineIssueController;
+use App\Http\Controllers\Admin\FanzineContributorController;
+use App\Http\Controllers\Admin\CommunityPostController;
 
 /*
 |--------------------------------------------------------------------------
@@ -211,6 +215,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::delete('/community/{post}', [CommunityController::class, 'destroy'])
             ->name('community.destroy');
 
+        Route::resource('community-posts', CommunityPostController::class)
+            ->parameters(['community-posts' => 'post']);
+
 
         Route::get('/reports', [CommunityReportController::class, 'index'])
             ->name('reports.index');
@@ -267,6 +274,25 @@ Route::middleware(['auth', 'role:admin'])
         // ÉVÉNEMENTS ET AGENDA CULTUREL
         Route::resource('events', EventController::class);
         Route::resource('event-categories', EventCategoryController::class);
+
+        // MÉDIATHÈQUE
+        Route::resource('media', MediaController::class)
+            ->parameters(['media' => 'media'])
+            ->except(['destroy']);
+
+        Route::delete('media/{media}', [MediaController::class, 'destroy'])
+            ->name('media.destroy');
+
+        Route::patch('media/{media}/archive', [MediaController::class, 'toggleArchive'])
+            ->name('media.archive');
+
+        Route::resource('fanzine-issues', FanzineIssueController::class)
+            ->parameters(['fanzine-issues' => 'issue']);
+
+        Route::resource(
+            'fanzine-contributors',
+            FanzineContributorController::class
+        );
     });
 
 /*

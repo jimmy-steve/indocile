@@ -8,10 +8,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\HasMedia;
 
 class Artist extends Model
 {
     use SoftDeletes;
+    use HasMedia;
 
     public const TYPE_SOLO = 'solo';
     public const TYPE_GROUP = 'group';
