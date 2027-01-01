@@ -176,6 +176,389 @@
             </article>
         </section>
 
+        {{-- KIOSQUE INDOCILE : FANZINES ET NUMÉROS --}}
+        <section class="fz-kiosk" id="kiosque">
+
+            {{-- EN-TÊTE --}}
+            <div class="fz-kiosk-heading">
+
+                <div>
+                    <span class="fz-section-index">03 / LE KIOSQUE INDOCILE</span>
+
+                    <h2>
+                        DU PAPIER.<br>
+                        <span>DES IDÉES.</span>
+                    </h2>
+                </div>
+
+                <div class="fz-kiosk-intro">
+
+                    <p>
+                        Des publications indépendantes d'ici et d'ailleurs.
+                        Des univers différents, des voix singulières et des
+                        créations qui méritent de circuler.
+                    </p>
+
+                    <div class="fz-kiosk-stats">
+
+                        <div>
+                            <strong>{{ $totalFanzines }}</strong>
+                            <span>FANZINES</span>
+                        </div>
+
+                        <div>
+                            <strong>{{ $totalIssues }}</strong>
+                            <span>NUMÉROS</span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            {{-- =====================================================
+                LES PUBLICATIONS
+            ====================================================== --}}
+
+            <div class="fz-kiosk-subheading">
+
+                <h3>LES PUBLICATIONS</h3>
+
+                <span>01 — LE RÉPERTOIRE</span>
+
+            </div>
+
+
+            @if ($fanzines->isNotEmpty())
+
+                <div class="fz-kiosk-grid">
+
+                    @foreach ($fanzines as $fanzine)
+                        @php
+                            $fanzineMedia = $fanzine->mediaCollection('cover')->first();
+
+                            $fanzineCover =
+                                $fanzineMedia?->url ?:
+                                ($fanzine->cover_image
+                                    ? \Illuminate\Support\Facades\Storage::disk('public')->url($fanzine->cover_image)
+                                    : null);
+
+                            $fanzineUrl = route('fanzines.show', [
+                                'fanzine' => $fanzine->slug,
+                            ]);
+                        @endphp
+
+                        <article class="fz-zine-card">
+
+                            {{-- COUVERTURE CLIQUABLE --}}
+                            <a href="{{ $fanzineUrl }}" class="fz-zine-cover"
+                                aria-label="Découvrir {{ $fanzine->name }}">
+
+                                @if ($fanzineCover)
+                                    <img src="{{ $fanzineCover }}"
+                                        alt="{{ $fanzine->cover_image_alt ?: $fanzine->name }}" loading="lazy">
+                                @else
+                                    <div class="fz-zine-placeholder">
+
+                                        <span>INDOCILE</span>
+
+                                        <strong>{{ $fanzine->name }}</strong>
+
+                                        <small>PUBLICATION INDÉPENDANTE</small>
+
+                                    </div>
+                                @endif
+
+                                @if ($fanzine->is_featured)
+                                    <span class="fz-zine-featured">
+                                        <i class="bi bi-star-fill"></i>
+                                        À LA UNE
+                                    </span>
+                                @endif
+
+                                <span class="fz-card-open">
+                                    <i class="bi bi-arrow-up-right"></i>
+                                </span>
+
+                            </a>
+
+
+                            {{-- CONTENU --}}
+                            <div class="fz-zine-content">
+
+                                <div class="fz-zine-meta">
+
+                                    <span>
+                                        {{ $fanzine->publisher ?: 'ÉDITION INDÉPENDANTE' }}
+                                    </span>
+
+                                    <span>
+                                        {{ $fanzine->country ?: 'INDÉPENDANT' }}
+                                    </span>
+
+                                </div>
+
+
+                                {{-- TITRE CLIQUABLE --}}
+                                <h3>
+                                    <a href="{{ $fanzineUrl }}">
+                                        {{ $fanzine->name }}
+                                    </a>
+                                </h3>
+
+
+                                @if ($fanzine->subtitle)
+                                    <div class="fz-zine-subtitle">
+                                        {{ $fanzine->subtitle }}
+                                    </div>
+                                @endif
+
+
+                                <p>
+                                    {{ \Illuminate\Support\Str::limit($fanzine->description, 145) }}
+                                </p>
+
+
+                                <div class="fz-zine-bottom">
+
+                                    <span>
+                                        {{ $fanzine->published_issues_count }}
+
+                                        {{ \Illuminate\Support\Str::plural('NUMÉRO', $fanzine->published_issues_count) }}
+                                    </span>
+
+                                    <div class="fz-zine-links">
+
+                                        @if ($fanzine->website)
+                                            <a href="{{ $fanzine->website }}" target="_blank" rel="noopener noreferrer"
+                                                title="Visiter le site officiel">
+
+                                                SITE OFFICIEL
+                                                <i class="bi bi-box-arrow-up-right"></i>
+
+                                            </a>
+                                        @endif
+
+                                        <a href="{{ $fanzineUrl }}" class="fz-discover-link">
+
+                                            DÉCOUVRIR
+                                            <i class="bi bi-arrow-right"></i>
+
+                                        </a>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </article>
+                    @endforeach
+
+                </div>
+            @else
+                <div class="fz-kiosk-empty">
+
+                    <i class="bi bi-journal-richtext"></i>
+
+                    <h3>LE KIOSQUE EST EN PRÉPARATION.</h3>
+
+                    <p>
+                        Les premières publications indépendantes seront bientôt
+                        présentées ici.
+                    </p>
+
+                </div>
+
+            @endif
+
+
+
+            {{-- =====================================================
+                DERNIERS NUMÉROS
+            ====================================================== --}}
+
+            <div class="fz-kiosk-issues">
+
+                <div class="fz-kiosk-subheading">
+
+                    <h3>LES DERNIERS NUMÉROS</h3>
+
+                    <span>02 — LES ÉDITIONS</span>
+
+                </div>
+
+
+                @if ($latestIssues->isNotEmpty())
+
+                    <div class="fz-issues-grid">
+
+                        @foreach ($latestIssues as $issue)
+                            @php
+                                $issueMedia = $issue->mediaCollection('cover')->first();
+
+                                $issueCover =
+                                    $issueMedia?->url ?:
+                                    ($issue->cover_image
+                                        ? \Illuminate\Support\Facades\Storage::disk('public')->url($issue->cover_image)
+                                        : null);
+
+                                $parentMedia = $issue->fanzine->mediaCollection('cover')->first();
+
+                                $parentCover =
+                                    $parentMedia?->url ?:
+                                    ($issue->fanzine->cover_image
+                                        ? \Illuminate\Support\Facades\Storage::disk('public')->url(
+                                            $issue->fanzine->cover_image,
+                                        )
+                                        : null);
+
+                                $issueCover = $issueCover ?: $parentCover;
+
+                                $issueUrl = route('fanzines.issues.show', [
+                                    'fanzine' => $issue->fanzine->slug,
+                                    'issue' => $issue->slug,
+                                ]);
+
+                                $pdfAvailable =
+                                    filled($issue->pdf_file) &&
+                                    \Illuminate\Support\Facades\Storage::disk('public')->exists($issue->pdf_file);
+                            @endphp
+
+
+                            <article class="fz-issue-card">
+
+                                {{-- COUVERTURE CLIQUABLE --}}
+                                <a href="{{ $issueUrl }}" class="fz-issue-cover"
+                                    aria-label="Consulter {{ $issue->title }}">
+
+                                    @if ($issueCover)
+                                        <img src="{{ $issueCover }}"
+                                            alt="{{ $issue->cover_image_alt ?: $issue->title }}" loading="lazy">
+                                    @else
+                                        <div class="fz-issue-placeholder">
+
+                                            <span>{{ $issue->fanzine->name }}</span>
+
+                                            <strong>{{ $issue->title }}</strong>
+
+                                            <small>NO. {{ $issue->issue_number }}</small>
+
+                                        </div>
+                                    @endif
+
+                                    @if ($issue->is_free)
+                                        <span class="fz-issue-free">
+                                            GRATUIT
+                                        </span>
+                                    @endif
+
+                                    <span class="fz-card-open">
+                                        <i class="bi bi-arrow-up-right"></i>
+                                    </span>
+
+                                </a>
+
+
+                                {{-- INFORMATIONS DU NUMÉRO --}}
+                                <div class="fz-issue-content">
+
+                                    <a href="{{ route('fanzines.show', $issue->fanzine->slug) }}"
+                                        class="fz-issue-parent">
+
+                                        {{ $issue->fanzine->name }}
+
+                                    </a>
+
+
+                                    <h4>
+                                        <a href="{{ $issueUrl }}">
+                                            {{ $issue->title }}
+                                        </a>
+                                    </h4>
+
+
+                                    <div class="fz-issue-details">
+
+                                        @if ($issue->issue_number)
+                                            <span>
+                                                NO. {{ $issue->issue_number }}
+                                            </span>
+                                        @endif
+
+                                        @if ($issue->volume_number)
+                                            <span>
+                                                VOL. {{ $issue->volume_number }}
+                                            </span>
+                                        @endif
+
+                                        @if ($issue->published_at)
+                                            <span>
+                                                {{ $issue->published_at->format('Y') }}
+                                            </span>
+                                        @endif
+
+                                    </div>
+
+
+                                    @if ($issue->description)
+                                        <p>
+                                            {{ \Illuminate\Support\Str::limit($issue->description, 100) }}
+                                        </p>
+                                    @endif
+
+
+                                    {{-- ACTIONS --}}
+                                    <div class="fz-issue-bottom">
+
+                                        @if ($pdfAvailable)
+                                            <a href="{{ $issueUrl }}" class="fz-issue-read">
+
+                                                LIRE LE NUMÉRO
+                                                <i class="bi bi-book-half"></i>
+
+                                            </a>
+                                        @else
+                                            <a href="{{ $issueUrl }}" class="fz-issue-read">
+
+                                                DÉCOUVRIR
+                                                <i class="bi bi-arrow-right"></i>
+
+                                            </a>
+
+                                            <span class="fz-issue-unavailable">
+                                                VERSION IMPRIMÉE
+                                            </span>
+                                        @endif
+
+                                    </div>
+
+                                </div>
+
+                            </article>
+                        @endforeach
+
+                    </div>
+                @else
+                    <div class="fz-issues-empty">
+
+                        <span>✳</span>
+
+                        <p>
+                            Les prochains numéros seront affichés ici.
+                        </p>
+
+                    </div>
+
+                @endif
+
+            </div>
+
+        </section>
+
+
         {{-- TABLE DE RÉDACTION --}}
         <section class="fz-editorial">
             <div class="fz-editorial-heading">
@@ -652,6 +1035,7 @@
             color: #111;
             background: var(--fz-red);
             transform: rotate(-1deg) scale(1.02);
+            margin-top: -20px;
         }
 
         .fz-ticker-track {
@@ -1350,6 +1734,133 @@
                 animation-iteration-count: 1 !important;
                 scroll-behavior: auto !important;
                 transition-duration: .01ms !important;
+            }
+        }
+
+
+        /* =========================================================
+   KIOSQUE — LIENS ET INTERACTIONS
+========================================================= */
+
+        .fz-zine-cover,
+        .fz-issue-cover {
+            display: block;
+            position: relative;
+            overflow: hidden;
+            text-decoration: none;
+        }
+
+        .fz-zine-cover img,
+        .fz-issue-cover img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .45s ease;
+        }
+
+        .fz-zine-card:hover .fz-zine-cover img,
+        .fz-issue-card:hover .fz-issue-cover img {
+            transform: scale(1.045);
+        }
+
+        .fz-card-open {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            background: #a52d2d;
+            color: #fff;
+            font-size: 1.1rem;
+            opacity: 0;
+            transform: translateY(8px);
+            transition: .25s ease;
+        }
+
+        .fz-zine-card:hover .fz-card-open,
+        .fz-issue-card:hover .fz-card-open {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .fz-zine-content h3 a,
+        .fz-issue-content h4 a {
+            color: inherit;
+            text-decoration: none;
+            transition: color .2s ease;
+        }
+
+        .fz-zine-content h3 a:hover,
+        .fz-issue-content h4 a:hover {
+            color: #a52d2d;
+        }
+
+        .fz-zine-links {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .fz-zine-links a,
+        .fz-issue-read {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            color: #a52d2d;
+            font-size: .68rem;
+            font-weight: 900;
+            text-decoration: none;
+            transition: .2s ease;
+        }
+
+        .fz-zine-links a:hover,
+        .fz-issue-read:hover {
+            color: #171717;
+            transform: translateX(3px);
+        }
+
+        .fz-issue-content h4 a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .fz-issue-read {
+            padding: 10px 13px;
+            background: #a52d2d;
+            color: #fff;
+        }
+
+        .fz-issue-read:hover {
+            background: #171717;
+            color: #fff;
+        }
+
+        .fz-issue-free {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            padding: 7px 10px;
+            background: #e9c46a;
+            color: #171717;
+            font-size: .62rem;
+            font-weight: 900;
+            letter-spacing: .08em;
+        }
+
+        @media (max-width: 767px) {
+            .fz-card-open {
+                opacity: 1;
+                transform: none;
+            }
+
+            .fz-zine-links {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 10px;
             }
         }
     </style>

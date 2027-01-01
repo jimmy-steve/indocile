@@ -53,7 +53,13 @@ Route::controller(PublicPageController::class)->group(function () {
     Route::get('/culture', 'culture')->name('culture');
     Route::get('/musique', 'musique')->name('musique');
     Route::get('/artistes', 'artistes')->name('artistes');
+
     Route::get('/fanzines', 'fanzines')->name('fanzines');
+    Route::get('/fanzines/{fanzine:slug}', [PublicPageController::class, 'showFanzine'])
+        ->name('fanzines.show');
+    Route::get('/fanzines/{fanzine:slug}/numero/{issue:slug}', [PublicPageController::class, 'showFanzineIssue'])
+        ->name('fanzines.issues.show');
+
     Route::get('/repertoire', 'repertoire')->name('repertoire');
     Route::get('/recherche', 'search')->name('search');
 });

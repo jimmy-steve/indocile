@@ -7212,3 +7212,429 @@ hr {
 }
 
 
+/* =========================================================
+   KIOSQUE INDOCILE — FANZINES ET NUMÉROS
+========================================================= */
+
+.fz-kiosk {
+    padding: 110px 7%;
+    background: #e8e3d5;
+    color: #111;
+}
+
+.fz-kiosk-heading {
+    display: grid;
+    grid-template-columns: 1fr .65fr;
+    gap: 60px;
+    align-items: end;
+    margin-bottom: 75px;
+}
+
+.fz-kiosk-heading h2 {
+    margin: 25px 0 0;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: clamp(3.5rem, 7vw, 7rem);
+    font-weight: 900;
+    line-height: .82;
+    letter-spacing: -3px;
+}
+
+.fz-kiosk-heading h2 span {
+    color: var(--fz-red);
+}
+
+.fz-kiosk-intro p {
+    color: #555;
+    line-height: 1.8;
+}
+
+.fz-kiosk-stats {
+    display: flex;
+    gap: 40px;
+    margin-top: 25px;
+}
+
+.fz-kiosk-stats div {
+    display: flex;
+    flex-direction: column;
+}
+
+.fz-kiosk-stats strong {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 2.7rem;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.fz-kiosk-stats span {
+    margin-top: 5px;
+    color: var(--fz-red);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: .75rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+.fz-kiosk-subheading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding-bottom: 15px;
+    margin-bottom: 30px;
+    border-bottom: 3px solid #111;
+}
+
+.fz-kiosk-subheading h3 {
+    margin: 0;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 900;
+}
+
+.fz-kiosk-subheading > span {
+    color: var(--fz-red);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: .8rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+.fz-kiosk-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 30px;
+}
+
+.fz-zine-card {
+    min-width: 0;
+    background: #f5f2e9;
+    border: 1px solid #111;
+    box-shadow: 6px 6px 0 #111;
+    transition: .3s ease;
+}
+
+.fz-zine-card:hover {
+    transform: translateY(-7px) rotate(-.5deg);
+    box-shadow: 10px 12px 0 var(--fz-red);
+}
+
+.fz-zine-cover {
+    position: relative;
+    height: 340px;
+    overflow: hidden;
+    background: #222;
+}
+
+.fz-zine-cover img,
+.fz-issue-cover img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    transition: transform .5s ease;
+}
+
+.fz-zine-card:hover .fz-zine-cover img,
+.fz-issue-card:hover .fz-issue-cover img {
+    transform: scale(1.05);
+}
+
+.fz-zine-placeholder,
+.fz-issue-placeholder {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+    height: 100%;
+    padding: 25px;
+    color: white;
+    background:
+        repeating-linear-gradient(135deg, #ffffff0b 0 2px, transparent 2px 7px),
+        #171717;
+}
+
+.fz-zine-placeholder strong,
+.fz-issue-placeholder strong {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 900;
+    line-height: .9;
+    text-transform: uppercase;
+}
+
+.fz-zine-placeholder small,
+.fz-issue-placeholder small {
+    color: var(--fz-red);
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+.fz-zine-featured {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    padding: 8px 12px;
+    color: white;
+    background: var(--fz-red);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: .75rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+}
+
+.fz-zine-content {
+    padding: 25px;
+}
+
+.fz-zine-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--fz-red);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: .7rem;
+    font-weight: 900;
+    letter-spacing: .7px;
+}
+
+.fz-zine-content h3 {
+    margin: 20px 0 5px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 2.3rem;
+    font-weight: 900;
+    line-height: .95;
+}
+
+.fz-zine-subtitle {
+    color: var(--fz-red);
+    font-size: .9rem;
+    font-weight: 700;
+}
+
+.fz-zine-content p {
+    min-height: 65px;
+    margin: 15px 0;
+    color: #666;
+    font-size: .9rem;
+    line-height: 1.7;
+}
+
+.fz-zine-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-top: 15px;
+    border-top: 1px solid #ccc;
+}
+
+.fz-zine-bottom > span {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: .75rem;
+    font-weight: 900;
+}
+
+.fz-zine-bottom a {
+    color: #111;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 900;
+    text-decoration: none;
+    border-bottom: 2px solid var(--fz-red);
+}
+
+.fz-kiosk-issues {
+    margin-top: 100px;
+}
+
+.fz-issues-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
+}
+
+.fz-issue-card {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    min-width: 0;
+    background: #f5f2e9;
+    border: 1px solid #111;
+    box-shadow: 4px 4px 0 #111;
+    transition: .3s ease;
+}
+
+.fz-issue-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 7px 8px 0 var(--fz-red);
+}
+
+.fz-issue-cover {
+    min-height: 240px;
+    overflow: hidden;
+    background: #171717;
+}
+
+.fz-issue-placeholder {
+    padding: 15px;
+}
+
+.fz-issue-placeholder strong {
+    font-size: 1.7rem;
+}
+
+.fz-issue-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 22px;
+}
+
+.fz-issue-parent {
+    color: var(--fz-red);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: .75rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.fz-issue-content h4 {
+    margin: 12px 0;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 900;
+    line-height: .95;
+}
+
+.fz-issue-details {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    color: #777;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: .75rem;
+    font-weight: 900;
+}
+
+.fz-issue-content p {
+    margin: 12px 0;
+    color: #666;
+    font-size: .85rem;
+    line-height: 1.6;
+}
+
+.fz-issue-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 15px;
+}
+
+.fz-issue-bottom a {
+    color: #111;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: .85rem;
+    font-weight: 900;
+    text-decoration: none;
+    border-bottom: 2px solid var(--fz-red);
+}
+
+.fz-issue-free {
+    padding: 5px 8px;
+    color: white;
+    background: #111;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: .7rem;
+    font-weight: 900;
+}
+
+.fz-issue-unavailable {
+    color: #777;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: .75rem;
+    font-weight: 900;
+}
+
+.fz-kiosk-empty,
+.fz-issues-empty {
+    padding: 55px 25px;
+    border: 2px dashed #aaa;
+    text-align: center;
+}
+
+.fz-kiosk-empty i {
+    color: var(--fz-red);
+    font-size: 3rem;
+}
+
+.fz-kiosk-empty h3 {
+    margin: 15px 0;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 2rem;
+    font-weight: 900;
+}
+
+.fz-kiosk-empty p,
+.fz-issues-empty p {
+    color: #666;
+}
+
+.fz-issues-empty span {
+    color: var(--fz-red);
+    font-size: 2rem;
+}
+
+@media (max-width: 991.98px) {
+    .fz-kiosk-heading {
+        grid-template-columns: 1fr;
+        gap: 25px;
+    }
+
+    .fz-kiosk-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .fz-issues-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .fz-kiosk {
+        padding: 75px 6%;
+    }
+
+    .fz-kiosk-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .fz-zine-cover {
+        height: 390px;
+    }
+
+    .fz-issue-card {
+        grid-template-columns: 115px 1fr;
+    }
+
+    .fz-issue-cover {
+        min-height: 220px;
+    }
+
+    .fz-issue-content {
+        padding: 15px;
+    }
+
+    .fz-issue-content h4 {
+        font-size: 1.45rem;
+    }
+
+    .fz-kiosk-subheading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+

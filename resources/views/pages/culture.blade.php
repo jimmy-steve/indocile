@@ -424,6 +424,7 @@
             background: var(--culture-red);
             color: white;
             transform: rotate(-1deg) scale(1.02);
+            margin-top: -20px;
         }
 
         .ind-culture-ticker-track {

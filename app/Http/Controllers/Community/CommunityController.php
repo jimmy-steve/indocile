@@ -42,16 +42,30 @@ class CommunityController extends Controller
             $user->hasRole('admin', 'editor')
         );
 
-        if ($post->status !== CommunityPost::STATUS_PUBLISHED && !$canViewHidden) {
+        if (
+            $post->status !== CommunityPost::STATUS_PUBLISHED &&
+            !$canViewHidden
+        ) {
             abort(404);
         }
 
         $post->load([
             'user',
             'room',
+
             'comments' => function ($query) {
-                $query->whereNull('parent_id')
-                    ->with(['user', 'replies.user'])
+                $query
+                    ->whereNull('parent_id')
+                    ->where('status', 'published')
+                    ->with([
+                        'user',
+                        'replies' => function ($replyQuery) {
+                            $replyQuery
+                                ->where('status', 'published')
+                                ->with('user')
+                                ->orderBy('created_at');
+                        },
+                    ])
                     ->orderBy('created_at');
             },
         ]);
@@ -61,13 +75,23 @@ class CommunityController extends Controller
             'reactions',
         ]);
 
+        // Réactions regroupées par type.
+        $reactionCounts = $post->reactions()
+            ->selectRaw('type, COUNT(*) as total')
+            ->groupBy('type')
+            ->pluck('total', 'type');
+
+        // Réaction du membre actuellement connecté.
         $userReaction = $user
-            ? $post->reactions()->where('user_id', $user->id)->first()
+            ? $post->reactions()
+            ->where('user_id', $user->id)
+            ->first()
             : null;
 
         return view('pages.community.post', compact(
             'post',
-            'userReaction'
+            'userReaction',
+            'reactionCounts'
         ));
     }
 
