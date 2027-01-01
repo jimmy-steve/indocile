@@ -12,24 +12,13 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
-    /**
-     * The resolved rate limiting throttle key.
-     */
     protected ?string $throttleKey = null;
 
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
     public function rules(): array
     {
         return [
@@ -39,15 +28,16 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Attempt to authenticate the request's credentials.
-     *
-     * @throws ValidationException
+     * Authentifier et vérifier l'accès au compte.
      */
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        if (! Auth::attempt(
+            $this->only('email', 'password'),
+            $this->boolean('remember')
+        )) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -55,13 +45,39 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = Auth::user();
+
+        // Vérifier l'approbation.
+        if ($user->approval_status === 'pending') {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Votre inscription est en attente d’approbation par notre équipe INDOCILE.',
+            ]);
+        }
+
+        if ($user->approval_status === 'rejected') {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Votre demande d’inscription a été refusée. Vous pouvez communiquer avec notre équipe pour obtenir des renseignements.',
+            ]);
+        }
+
+        // Vérifier si le compte est actif.
+        if (! $user->is_active) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Votre compte est actuellement suspendu. Veuillez communiquer avec notre équipe.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 
     /**
-     * Ensure the login request is not rate limited.
-     *
-     * @throws ValidationException
+     * Vérifier la limitation des tentatives.
      */
     public function ensureIsNotRateLimited(): void
     {
@@ -82,7 +98,7 @@ class LoginRequest extends FormRequest
     }
 
     /**
-     * Get the rate limiting throttle key for the request.
+     * Générer la clé de limitation.
      */
     public function throttleKey(): string
     {
@@ -93,11 +109,15 @@ class LoginRequest extends FormRequest
         $email = $this->input('email');
 
         $user = is_string($email) && $email !== ''
-            ? Auth::getProvider()->retrieveByCredentials(['email' => $email])
+            ? Auth::getProvider()->retrieveByCredentials([
+                'email' => $email,
+            ])
             : null;
 
         return $this->throttleKey = $user
-            ? 'user:'.$user->getAuthIdentifier().'|'.$this->ip()
-            : Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+            ? 'user:' . $user->getAuthIdentifier() . '|' . $this->ip()
+            : Str::transliterate(
+                Str::lower($this->string('email')) . '|' . $this->ip()
+            );
     }
 }

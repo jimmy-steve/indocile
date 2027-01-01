@@ -165,4 +165,10 @@ class CommunityController extends Controller
             'currentRoom'
         ));
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | CENTRE DE MODÉRATION DES COMMENTAIRES
+    |--------------------------------------------------------------------------
+    */
 }

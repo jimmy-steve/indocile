@@ -416,7 +416,7 @@
                         <div class="cm-empty-comments">
                             <span class="cm-empty-symbol">?</span>
                             <span class="cm-kicker-dark">LE PREMIER MOT RESTE À ÉCRIRE</span>
-                            <h3>PERSONNE N'A ENCORE RÉPONDU.</h3>
+                            <h3 class="text-primary">PERSONNE N'A ENCORE RÉPONDU.</h3>
                             <p>La conversation commence quelque part. Pourquoi pas ici ?</p>
                         </div>
 

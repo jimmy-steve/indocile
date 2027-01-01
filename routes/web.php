@@ -40,6 +40,10 @@ use App\Http\Controllers\Admin\MediaController;
 use App\Http\Controllers\Admin\FanzineIssueController;
 use App\Http\Controllers\Admin\FanzineContributorController;
 use App\Http\Controllers\Admin\CommunityPostController;
+use App\Http\Controllers\Admin\CommunityCommentController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
+use App\Http\Controllers\Admin\MemberController;
 
 /*
 |--------------------------------------------------------------------------
@@ -114,6 +118,29 @@ Route::middleware('auth')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
+| NOTIFICATIONS DES MEMBRES
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware('auth')
+    ->prefix('notifications')
+    ->name('notifications.')
+    ->group(function () {
+
+        Route::get('/', [NotificationController::class, 'index'])
+            ->name('index');
+
+        Route::patch('/read-all', [NotificationController::class, 'markAllAsRead'])
+            ->name('read-all');
+
+        Route::patch('/{notification}/read', [NotificationController::class, 'markAsRead'])
+            ->name('read');
+
+        Route::delete('/{notification}', [NotificationController::class, 'destroy'])
+            ->name('destroy');
+    });
+/*
+|--------------------------------------------------------------------------
 | PARTICIPATION À LA COMMUNAUTÉ
 |--------------------------------------------------------------------------
 | Les membres connectés peuvent publier, commenter, réagir et signaler.
@@ -156,43 +183,6 @@ Route::middleware('auth')
             ->name('reports.store');
     });
 
-// Route::middleware('auth')
-//     ->prefix('communaute')
-//     ->name('community.')
-//     ->group(function () {
-
-//         // PUBLICATIONS
-//         Route::post('/publications', [PostController::class, 'store'])
-//             ->name('posts.store');
-
-//         Route::put('/publications/{post}', [PostController::class, 'update'])
-//             ->name('posts.update');
-
-//         Route::delete('/publications/{post}', [PostController::class, 'destroy'])
-//             ->name('posts.destroy');
-
-//         // COMMENTAIRES
-//         Route::post('/publications/{post}/commentaires', [CommentController::class, 'store'])
-//             ->name('comments.store');
-
-//         Route::delete('/commentaires/{comment}', [CommentController::class, 'destroy'])
-//             ->name('comments.destroy');
-
-//         // RÉACTIONS
-//         Route::post('/publications/{post}/reactions', [ReactionController::class, 'toggle'])
-//             ->name('reactions.toggle');
-
-//         // SIGNALEMENTS PAR LES MEMBRES
-//         Route::post('/signalements', [ReportController::class, 'store'])
-//             ->name('reports.store');
-
-//         Route::get('/publications/create', [PostController::class, 'create'])
-//             ->name('posts.create');
-
-//         Route::get('/publications/{post}/edit', [PostController::class, 'edit'])
-//             ->name('posts.edit');
-//     });
-
 /*
 |--------------------------------------------------------------------------
 | QUARTIER GÉNÉRAL — ADMINISTRATION
@@ -222,6 +212,21 @@ Route::middleware(['auth', 'role:admin'])
         // ARTISTES
         Route::resource('artists', ArtistController::class)
             ->except(['show']);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Gestion des profils membres
+        |--------------------------------------------------------------------------
+        */
+
+        Route::prefix('members')->name('members.')->controller(MemberController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{user}', 'show')->name('show');
+            Route::get('/{user}/edit', 'edit')->name('edit');
+            Route::put('/{user}', 'update')->name('update');
+            Route::patch('/{user}/toggle-visibility', 'toggleVisibility')->name('toggleVisibility');
+            Route::delete('/{user}', 'destroy')->name('destroy');
+        });
 
         // ARTICLES
         Route::resource('articles', ArticleController::class);
@@ -280,11 +285,27 @@ Route::middleware(['auth', 'role:admin'])
             ->name('reports.update');
 
         // COMMENTAIRES
-        Route::patch('/community/comments/{comment}/visibility', [CommunityController::class, 'toggleCommentVisibility'])
-            ->name('community.comments.visibility');
+        // Route::get('/community/comments', [CommunityController::class, 'commentsIndex'])
+        //     ->name('community.comments.index');
 
-        Route::delete('/community/comments/{comment}', [CommunityController::class, 'destroyComment'])
-            ->name('community.comments.destroy');
+        // Route::patch('/community/comments/{comment}/visibility', [CommunityController::class, 'toggleCommentVisibility'])
+        //     ->name('community.comments.visibility');
+
+        // Route::delete('/community/comments/{comment}', [CommunityController::class, 'destroyComment'])
+        //     ->name('community.comments.destroy');
+
+        // Modération des commentaires
+        Route::prefix('community/comments')->name('community.comments.')->group(function () {
+
+            Route::get('/', [CommunityCommentController::class, 'index'])
+                ->name('index');
+
+            Route::patch('/{comment}/visibility', [CommunityCommentController::class, 'toggleVisibility'])
+                ->name('visibility');
+
+            Route::delete('/{comment}', [CommunityCommentController::class, 'destroy'])
+                ->name('destroy');
+        });
 
         // ARTISTE MEMBER
         Route::get('artists/{artist}/members', [ArtistMemberController::class, 'index'])
@@ -344,6 +365,29 @@ Route::middleware(['auth', 'role:admin'])
             'fanzine-contributors',
             FanzineContributorController::class
         );
+
+        /*
+    |--------------------------------------------------------------------------
+    | NOTIFICATIONS ADMINISTRATEUR
+    |--------------------------------------------------------------------------
+    */
+
+        Route::prefix('notifications')
+            ->name('notifications.')
+            ->group(function () {
+
+                Route::get('/', [AdminNotificationController::class, 'index'])
+                    ->name('index');
+
+                Route::patch('/read-all', [AdminNotificationController::class, 'markAllAsRead'])
+                    ->name('read-all');
+
+                Route::patch('/{notification}/read', [AdminNotificationController::class, 'markAsRead'])
+                    ->name('read');
+
+                Route::delete('/{notification}', [AdminNotificationController::class, 'destroy'])
+                    ->name('destroy');
+            });
     });
 
 /*

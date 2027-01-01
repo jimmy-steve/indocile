@@ -176,7 +176,7 @@
                     'name' => 'Commentaires',
                     'description' => 'Modérer les commentaires publiés sur le site.',
                     'icon' => 'bi-chat-left-dots',
-                    'route' => 'admin.comments.index',
+                    'route' => 'admin.community.comments.index',
                     'color' => 'secondary',
                 ],
                 [
@@ -184,13 +184,6 @@
                     'description' => 'Consulter les alertes et les activités importantes.',
                     'icon' => 'bi-bell',
                     'route' => 'admin.notifications.index',
-                    'color' => 'secondary',
-                ],
-                [
-                    'name' => 'Journal d’activité',
-                    'description' => 'Suivre les actions réalisées dans l’administration.',
-                    'icon' => 'bi-activity',
-                    'route' => 'admin.activity.index',
                     'color' => 'secondary',
                 ],
             ],

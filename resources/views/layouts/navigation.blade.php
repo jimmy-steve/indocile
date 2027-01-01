@@ -64,6 +64,26 @@
 
             <div class="ind-nav-extra ms-lg-auto">
 
+                @auth
+                    {{-- NOTIFICATIONS MEMBRE --}}
+                    <a href="{{ route('notifications.index') }}"
+                        class="ind-nav-notification {{ request()->routeIs('notifications.*') ? 'active' : '' }}"
+                        aria-label="Mes notifications">
+
+                        <i class="bi bi-bell"></i>
+
+                        @php
+                            $unreadNotificationsCount = auth()->user()->unreadNotifications()->count();
+                        @endphp
+
+                        @if ($unreadNotificationsCount > 0)
+                            <span class="ind-nav-notification-badge">
+                                {{ $unreadNotificationsCount > 99 ? '99+' : $unreadNotificationsCount }}
+                            </span>
+                        @endif
+
+                    </a>
+                @endauth
 
                 <form action="{{ route('search') }}" method="GET" class="ind-nav-search-form">
                     <label for="indNavSearch" class="visually-hidden">

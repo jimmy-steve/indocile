@@ -1,6 +1,6 @@
 <x-guest-layout>
 
-    <section class="ind-auth-page ind-auth-register">
+    <section class="ind-auth-page ind-auth-register mt-4 mb-4">
 
         <div class="ind-auth-poster">
             <div class="ind-auth-poster-top">
