@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPageController;
+use App\Http\Controllers\MemberDashboardController;
 
 // Contrôleurs publics
 use App\Http\Controllers\Community\CommunityController as PublicCommunityController;
@@ -73,6 +74,7 @@ Route::get('/communaute/salon/{room:slug}', [PublicCommunityController::class, '
 Route::get('/communaute/publication/{post}', [PublicCommunityController::class, 'show'])
     ->name('communaute.posts.show');
 
+
 /*
 |--------------------------------------------------------------------------
 | SYSTÈME DE DESIGN
@@ -88,9 +90,9 @@ Route::view('/design', 'pages.design-system')
 |--------------------------------------------------------------------------
 */
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+Route::get('/dashboard', [MemberDashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 Route::middleware('auth')->group(function () {
 
@@ -117,6 +119,12 @@ Route::middleware('auth')
     ->group(function () {
 
         // PUBLICATIONS
+        Route::get('/publications/create', [PostController::class, 'create'])
+            ->name('posts.create');
+
+        Route::get('/publications/{post}/edit', [PostController::class, 'edit'])
+            ->name('posts.edit');
+
         Route::post('/publications', [PostController::class, 'store'])
             ->name('posts.store');
 
@@ -137,10 +145,47 @@ Route::middleware('auth')
         Route::post('/publications/{post}/reactions', [ReactionController::class, 'toggle'])
             ->name('reactions.toggle');
 
-        // SIGNALEMENTS PAR LES MEMBRES
+        // SIGNALEMENTS
         Route::post('/signalements', [ReportController::class, 'store'])
             ->name('reports.store');
     });
+
+// Route::middleware('auth')
+//     ->prefix('communaute')
+//     ->name('community.')
+//     ->group(function () {
+
+//         // PUBLICATIONS
+//         Route::post('/publications', [PostController::class, 'store'])
+//             ->name('posts.store');
+
+//         Route::put('/publications/{post}', [PostController::class, 'update'])
+//             ->name('posts.update');
+
+//         Route::delete('/publications/{post}', [PostController::class, 'destroy'])
+//             ->name('posts.destroy');
+
+//         // COMMENTAIRES
+//         Route::post('/publications/{post}/commentaires', [CommentController::class, 'store'])
+//             ->name('comments.store');
+
+//         Route::delete('/commentaires/{comment}', [CommentController::class, 'destroy'])
+//             ->name('comments.destroy');
+
+//         // RÉACTIONS
+//         Route::post('/publications/{post}/reactions', [ReactionController::class, 'toggle'])
+//             ->name('reactions.toggle');
+
+//         // SIGNALEMENTS PAR LES MEMBRES
+//         Route::post('/signalements', [ReportController::class, 'store'])
+//             ->name('reports.store');
+
+//         Route::get('/publications/create', [PostController::class, 'create'])
+//             ->name('posts.create');
+
+//         Route::get('/publications/{post}/edit', [PostController::class, 'edit'])
+//             ->name('posts.edit');
+//     });
 
 /*
 |--------------------------------------------------------------------------
