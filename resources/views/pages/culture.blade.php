@@ -81,85 +81,124 @@
             </div>
         </section>
 
-        {{-- SÉLECTION --}}
+        {{-- SÉLECTION DES ARTICLES --}}
         <section class="ind-culture-selection" id="selection">
+
             <div class="ind-culture-section-heading">
                 <div>
-                    <span class="ind-culture-label">02 / À DÉCOUVRIR</span>
-                    <h2>LA SÉLECTION <span>INDOCILE.</span></h2>
+                    <span class="ind-culture-label">02 / LE MAGAZINE INDÉPENDANT</span>
+                    <h2>
+                        NOS DERNIÈRES <span>PUBLICATIONS.</span>
+                    </h2>
                 </div>
-                <span class="ind-culture-issue">ÉDITION 001 — À VENIR</span>
+
+                <a href="{{ route('articles.index') }}" class="ind-culture-issue">
+                    VOIR TOUS LES ARTICLES
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
             </div>
 
-            <div class="ind-culture-feature-grid">
+            @if ($cultureArticles->isNotEmpty())
 
-                <article class="ind-culture-feature ind-culture-feature-main">
-                    <div class="ind-culture-feature-art ind-culture-art-one">
-                        <span class="ind-culture-art-number">01</span>
-                        <span class="ind-culture-art-word">CRÉER.</span>
-                        <span class="ind-culture-art-note">SANS DEMANDER.</span>
-                        <span class="ind-culture-art-symbol">✳</span>
+                <div class="ind-culture-feature-grid">
+
+                    @foreach ($cultureArticles as $article)
+                        <article
+                            class="ind-culture-feature
+                    {{ $loop->first ? 'ind-culture-feature-main' : '' }}">
+
+                            <a href="{{ route('articles.show', $article->slug) }}" class="ind-culture-article-link">
+
+                                <div
+                                    class="ind-culture-feature-art
+                            {{ $loop->first ? 'ind-culture-art-one' : ($loop->iteration === 2 ? 'ind-culture-art-two' : 'ind-culture-art-three') }}">
+
+                                    @if ($article->featured_image)
+                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($article->featured_image) }}"
+                                            alt="{{ $article->featured_image_alt ?: $article->title }}"
+                                            class="ind-culture-article-image" loading="lazy">
+                                    @else
+                                        <span class="ind-culture-art-number">
+                                            {{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}
+                                        </span>
+
+                                        <span class="ind-culture-art-word">
+                                            {{ $article->category?->name ?? 'CULTURE' }}
+                                        </span>
+
+                                        <span class="ind-culture-art-symbol">✳</span>
+                                    @endif
+
+                                    @if ($article->is_featured)
+                                        <span class="ind-culture-article-featured">
+                                            <i class="bi bi-star-fill"></i>
+                                            À LA UNE
+                                        </span>
+                                    @endif
+
+                                    <span class="ind-culture-article-read">
+                                        LIRE L'ARTICLE
+                                        <i class="bi bi-arrow-up-right"></i>
+                                    </span>
+
+                                </div>
+
+                                <div class="ind-culture-card-meta">
+                                    <span>
+                                        {{ strtoupper($article->category?->name ?? 'CULTURE') }}
+                                    </span>
+
+                                    <span>
+                                        {{ $article->published_at?->translatedFormat('d M Y') }}
+                                    </span>
+                                </div>
+
+                                <h3>{{ $article->title }}</h3>
+
+                                @if ($article->subtitle)
+                                    <p>{{ $article->subtitle }}</p>
+                                @elseif($article->excerpt)
+                                    <p>{{ \Illuminate\Support\Str::limit($article->excerpt, 160) }}</p>
+                                @endif
+
+                                <span class="ind-culture-article-cta">
+                                    DÉCOUVRIR L'ARTICLE
+                                    <i class="bi bi-arrow-right"></i>
+                                </span>
+
+                            </a>
+
+                        </article>
+                    @endforeach
+
+                </div>
+
+                <div class="ind-culture-all-articles">
+                    <div>
+                        <span class="ind-culture-label">LE MAGAZINE INDOCILE</span>
+                        <strong>{{ $totalArticles }} PUBLICATION(S)</strong>
                     </div>
 
-                    <div class="ind-culture-card-meta">
-                        <span>À LA UNE</span>
-                        <span>ARTICLE / À VENIR</span>
-                    </div>
+                    <a href="{{ route('articles.index') }}" class="ind-culture-button">
+                        EXPLORER TOUS LES ARTICLES
+                        <i class="bi bi-arrow-up-right"></i>
+                    </a>
+                </div>
+            @else
+                <div class="ind-culture-empty">
+                    <span class="ind-culture-empty-symbol">✳</span>
 
-                    <h3>LES IDÉES N'ONT PAS BESOIN DE PERMISSION.</h3>
+                    <h3>LE CONTENU SE PRÉPARE.</h3>
 
                     <p>
-                        Une sélection de projets, de gens et d'initiatives
-                        qui font les choses autrement.
+                        Nos premières publications arrivent bientôt.
+                        En attendant, explore les autres univers INDOCILE.
                     </p>
 
-                    <span class="ind-culture-coming">CONTENU À VENIR</span>
-                </article>
+                </div>
 
-                <article class="ind-culture-feature">
-                    <div class="ind-culture-feature-art ind-culture-art-two">
-                        <span class="ind-culture-art-number">02</span>
-                        <span class="ind-culture-art-word">AUTRE<br>CHOSE.</span>
-                        <span class="ind-culture-art-symbol">↗</span>
-                    </div>
+            @endif
 
-                    <div class="ind-culture-card-meta">
-                        <span>DÉCOUVERTE</span>
-                        <span>CHRONIQUE</span>
-                    </div>
-
-                    <h3>LES PETITES SCÈNES FONT LES GRANDES HISTOIRES.</h3>
-
-                    <p>
-                        Des découvertes culturelles loin des projecteurs.
-                    </p>
-
-                    <span class="ind-culture-coming">CONTENU À VENIR</span>
-                </article>
-
-                <article class="ind-culture-feature">
-                    <div class="ind-culture-feature-art ind-culture-art-three">
-                        <span class="ind-culture-art-number">03</span>
-                        <span class="ind-culture-art-word">FAIS<br>LE TOI.</span>
-                        <span class="ind-culture-art-symbol">✳</span>
-                    </div>
-
-                    <div class="ind-culture-card-meta">
-                        <span>DIY</span>
-                        <span>INSPIRATION</span>
-                    </div>
-
-                    <h3>MOINS CONSOMMER. PLUS CRÉER.</h3>
-
-                    <p>
-                        Des idées pour reprendre le contrôle de sa propre
-                        expression créative.
-                    </p>
-
-                    <span class="ind-culture-coming">CONTENU À VENIR</span>
-                </article>
-
-            </div>
         </section>
 
         {{-- RUBRIQUES --}}
@@ -939,6 +978,137 @@
                 animation-iteration-count: 1 !important;
                 scroll-behavior: auto !important;
                 transition-duration: .01ms !important;
+            }
+        }
+
+        /* =========================================================
+   CULTURE — ARTICLES DYNAMIQUES
+========================================================= */
+
+        .ind-culture .ind-culture-article-link {
+            display: block;
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .ind-culture .ind-culture-article-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .5s ease;
+        }
+
+        .ind-culture .ind-culture-feature:hover .ind-culture-article-image {
+            transform: scale(1.06);
+        }
+
+        .ind-culture .ind-culture-article-featured {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 2;
+            padding: 8px 11px;
+            background: var(--culture-red);
+            color: white;
+            font-family: var(--ind-display, sans-serif);
+            font-size: .68rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .ind-culture .ind-culture-article-read {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            z-index: 2;
+            padding: 9px 12px;
+            background: var(--culture-black);
+            color: white;
+            font-family: var(--ind-display, sans-serif);
+            font-size: .7rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .ind-culture .ind-culture-article-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            color: var(--culture-red);
+            font-family: var(--ind-display, sans-serif);
+            font-size: .75rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .ind-culture .ind-culture-feature h3 {
+            transition: color .2s ease;
+        }
+
+        .ind-culture .ind-culture-feature:hover h3 {
+            color: var(--culture-red);
+        }
+
+        .ind-culture .ind-culture-all-articles {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 25px;
+            margin: 65px auto 0;
+            padding: 25px;
+            max-width: 1250px;
+            border: 2px solid var(--culture-black);
+        }
+
+        .ind-culture .ind-culture-all-articles>div {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .ind-culture .ind-culture-all-articles strong {
+            font-family: var(--ind-display, sans-serif);
+            font-size: 1.3rem;
+        }
+
+        .ind-culture .ind-culture-empty {
+            max-width: 650px;
+            margin: 50px auto;
+            padding: 60px 25px;
+            border: 2px dashed #aaa;
+            text-align: center;
+        }
+
+        .ind-culture .ind-culture-empty-symbol {
+            display: block;
+            margin-bottom: 15px;
+            color: var(--culture-red);
+            font-size: 3rem;
+        }
+
+        .ind-culture .ind-culture-empty h3 {
+            font-family: var(--ind-display, sans-serif);
+            font-size: 2rem;
+            font-weight: 900;
+        }
+
+        .ind-culture .ind-culture-empty p {
+            color: var(--culture-grey);
+            line-height: 1.8;
+        }
+
+        @media (max-width: 575px) {
+            .ind-culture .ind-culture-all-articles {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 20px;
+            }
+
+            .ind-culture .ind-culture-all-articles .ind-culture-button {
+                width: 100%;
             }
         }
     </style>

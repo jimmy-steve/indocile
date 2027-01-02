@@ -1,17 +1,43 @@
-<nav class="ind-navigation navbar navbar-expand-lg" aria-label="Navigation principale">
+<nav class="ind-navigation navbar navbar-expand-xl" aria-label="Navigation principale">
 
-    <div class="container-fluid px-4 px-lg-5">
+    <div class="container-fluid px-3 px-lg-5">
 
-        <a href="{{ url('/') }}" class="ind-nav-mobile-brand d-lg-none">
-            INDOCILE<span>.</span>
+        {{-- IDENTITÉ --}}
+        <a href="{{ url('/') }}" class="ind-nav-brand">
+            <span class="ind-brand-name">INDOCILE<span>.</span></span>
+            <span class="ind-brand-baseline">LE WEB HORS DES RANGS.</span>
         </a>
 
-        <button class="navbar-toggler ind-nav-toggler" type="button" data-bs-toggle="collapse"
-            data-bs-target="#indocileNavigation" aria-controls="indocileNavigation" aria-expanded="false"
-            aria-label="Ouvrir le menu">
-            <i class="bi bi-list"></i>
-        </button>
+        {{-- MOBILE --}}
+        <div class="ind-nav-mobile-actions">
 
+            @auth
+                <a href="{{ route('notifications.index') }}" class="ind-nav-notification" aria-label="Mes notifications">
+
+                    <i class="bi bi-bell"></i>
+
+                    @php
+                        $unreadNotificationsCount = auth()->user()->unreadNotifications()->count();
+                    @endphp
+
+                    @if ($unreadNotificationsCount > 0)
+                        <span class="ind-nav-notification-badge">
+                            {{ $unreadNotificationsCount > 99 ? '99+' : $unreadNotificationsCount }}
+                        </span>
+                    @endif
+                </a>
+            @endauth
+
+            <button class="navbar-toggler ind-nav-toggler" type="button" data-bs-toggle="collapse"
+                data-bs-target="#indocileNavigation" aria-controls="indocileNavigation" aria-expanded="false"
+                aria-label="Ouvrir le menu">
+
+                <i class="bi bi-list"></i>
+            </button>
+
+        </div>
+
+        {{-- NAVIGATION --}}
         <div class="collapse navbar-collapse" id="indocileNavigation">
 
             <ul class="navbar-nav ind-nav-list">
@@ -41,7 +67,8 @@
                 </li>
 
                 <li class="nav-item">
-                    <a href="{{ url('/fanzines') }}" class="nav-link {{ request()->is('fanzines*') ? 'active' : '' }}">
+                    <a href="{{ url('/fanzines') }}"
+                        class="nav-link {{ request()->is('fanzines*') ? 'active' : '' }}">
                         FANZINES
                     </a>
                 </li>
@@ -60,21 +87,42 @@
                     </a>
                 </li>
 
+                <li class="nav-item">
+                    <a href="{{ url('/agenda') }}"
+                        class="nav-link ind-nav-agenda {{ request()->is('agenda*') ? 'active' : '' }}">
+                        <i class="bi bi-calendar-event"></i>
+                        AGENDA
+                    </a>
+                </li>
+
             </ul>
 
-            <div class="ind-nav-extra ms-lg-auto">
+            {{-- ACTIONS --}}
+            <div class="ind-nav-extra ms-xl-auto">
 
+                {{-- RECHERCHE --}}
+                <form action="{{ route('search') }}" method="GET" class="ind-nav-search-form">
+
+                    <label for="indNavSearch" class="visually-hidden">
+                        Rechercher sur INDOCILE
+                    </label>
+
+                    <input id="indNavSearch" type="search" name="q" value="{{ request('q') }}"
+                        placeholder="RECHERCHER..." aria-label="Rechercher sur INDOCILE">
+
+                    <button type="submit" aria-label="Lancer la recherche">
+                        <i class="bi bi-search"></i>
+                    </button>
+
+                </form>
+
+                {{-- NOTIFICATIONS --}}
                 @auth
-                    {{-- NOTIFICATIONS MEMBRE --}}
                     <a href="{{ route('notifications.index') }}"
-                        class="ind-nav-notification {{ request()->routeIs('notifications.*') ? 'active' : '' }}"
+                        class="ind-nav-notification ind-nav-desktop-notification {{ request()->routeIs('notifications.*') ? 'active' : '' }}"
                         aria-label="Mes notifications">
 
                         <i class="bi bi-bell"></i>
-
-                        @php
-                            $unreadNotificationsCount = auth()->user()->unreadNotifications()->count();
-                        @endphp
 
                         @if ($unreadNotificationsCount > 0)
                             <span class="ind-nav-notification-badge">
@@ -85,26 +133,7 @@
                     </a>
                 @endauth
 
-                <form action="{{ route('search') }}" method="GET" class="ind-nav-search-form">
-                    <label for="indNavSearch" class="visually-hidden">
-                        Rechercher sur INDOCILE
-                    </label>
-
-                    <input id="indNavSearch" type="search" name="q" value="{{ request('q') }}"
-                        placeholder="CHERCHER..." aria-label="Rechercher sur INDOCILE">
-
-                    <button type="submit" aria-label="Lancer la recherche">
-                        <i class="bi bi-search"></i>
-                        <span>RECHERCHE</span>
-                    </button>
-                </form>
-
-                <span class="ind-nav-status">
-                    <span class="ind-status-dot"></span>
-                    LE WEB EST À NOUS
-                </span>
-
-                {{-- ESPACE MEMBRE --}}
+                {{-- COMPTE --}}
                 <div class="dropdown ind-account-dropdown">
 
                     @auth
@@ -216,6 +245,12 @@
 
                 </div>
 
+            </div>
+
+            {{-- SIGNATURE --}}
+            <div class="ind-nav-mobile-signature">
+                <span>INDOCILE — MÉDIA CULTUREL INDÉPENDANT</span>
+                <span>LE WEB EST À NOUS.</span>
             </div>
 
         </div>

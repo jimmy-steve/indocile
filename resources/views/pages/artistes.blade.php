@@ -99,7 +99,7 @@
             </div>
         </section>
 
-        {{-- PORTRAITS --}}
+        {{-- PORTRAITS / ARTISTES PUBLIÉS --}}
         <section class="ind-art-portraits" id="portraits">
 
             <div class="ind-art-section-head">
@@ -107,75 +107,111 @@
                     <span class="ind-art-label">02 / VISAGES ET PERSONNALITÉS</span>
                     <h2>LES GENS<br><span>DERRIÈRE L'ART.</span></h2>
                 </div>
-                <span class="ind-art-counter">GALERIE / 001</span>
+
+                <a href="{{ route('artistes.index') }}" class="ind-art-counter">
+                    VOIR TOUS LES ARTISTES
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
             </div>
 
-            <div class="ind-art-grid">
+            @if ($featuredArtists->isNotEmpty())
 
-                <article class="ind-art-card ind-art-card-large">
-                    <div class="ind-art-photo ind-art-photo-one">
-                        <span class="ind-art-photo-mark">A.</span>
-                        <span class="ind-art-photo-number">01</span>
-                        <span class="ind-art-photo-caption">THE CREATOR</span>
-                        <div class="ind-art-photo-shape"></div>
-                    </div>
-                    <div class="ind-art-card-info">
-                        <div class="ind-art-card-meta">
-                            <span>ARTISTE / À DÉCOUVRIR</span>
-                            <span>001</span>
-                        </div>
-                        <h3>UNE VOIX À DÉCOUVRIR.</h3>
-                        <p>
-                            Un profil indépendant. Une histoire.
-                            Une démarche artistique qui mérite d'être racontée.
-                        </p>
-                        <span class="ind-art-coming">PROFIL À VENIR</span>
-                    </div>
-                </article>
+                <div class="ind-art-grid">
 
-                <article class="ind-art-card">
-                    <div class="ind-art-photo ind-art-photo-two">
-                        <span class="ind-art-photo-mark">B.</span>
-                        <span class="ind-art-photo-number">02</span>
-                        <span class="ind-art-photo-caption">NO FILTER</span>
-                        <div class="ind-art-photo-shape"></div>
-                    </div>
-                    <div class="ind-art-card-info">
-                        <div class="ind-art-card-meta">
-                            <span>CRÉATION / VISUEL</span>
-                            <span>002</span>
-                        </div>
-                        <h3>HORS DES LIGNES.</h3>
-                        <p>
-                            Des idées originales et une vision
-                            qui ne demande pas la permission.
-                        </p>
-                        <span class="ind-art-coming">PROFIL À VENIR</span>
-                    </div>
-                </article>
+                    @foreach ($featuredArtists as $artist)
+                        <article class="ind-art-card {{ $loop->first ? 'ind-art-card-large' : '' }}">
 
-                <article class="ind-art-card">
-                    <div class="ind-art-photo ind-art-photo-three">
-                        <span class="ind-art-photo-mark">C.</span>
-                        <span class="ind-art-photo-number">03</span>
-                        <span class="ind-art-photo-caption">DIY FOREVER</span>
-                        <div class="ind-art-photo-shape"></div>
-                    </div>
-                    <div class="ind-art-card-info">
-                        <div class="ind-art-card-meta">
-                            <span>ART / INDÉPENDANT</span>
-                            <span>003</span>
-                        </div>
-                        <h3>FAIT À SA MANIÈRE.</h3>
-                        <p>
-                            Des artistes qui construisent leur propre
-                            chemin, un projet à la fois.
-                        </p>
-                        <span class="ind-art-coming">PROFIL À VENIR</span>
-                    </div>
-                </article>
+                            <a href="{{ route('artistes.show', $artist->slug) }}" class="ind-art-profile-link">
 
+                                <div class="ind-art-photo ind-art-dynamic-photo">
+
+                                    @if ($artist->profile_image)
+                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($artist->profile_image) }}"
+                                            alt="{{ $artist->profile_image_alt ?: $artist->name }}" loading="lazy">
+                                    @else
+                                        <span class="ind-art-photo-mark">
+                                            {{ mb_strtoupper(mb_substr($artist->name, 0, 1)) }}.
+                                        </span>
+
+                                        <span class="ind-art-photo-caption">
+                                            {{ mb_strtoupper($artist->type ?? 'ARTISTE') }}
+                                        </span>
+
+                                        <div class="ind-art-photo-shape"></div>
+                                    @endif
+
+                                    <span class="ind-art-photo-number">
+                                        {{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}
+                                    </span>
+
+                                    @if ($artist->is_featured)
+                                        <span class="ind-art-featured-stamp">
+                                            À LA UNE
+                                        </span>
+                                    @endif
+
+                                </div>
+
+                            </a>
+
+                            <div class="ind-art-card-info">
+
+                                <div class="ind-art-card-meta">
+                                    <span>
+                                        {{ mb_strtoupper(\App\Models\Artist::types()[$artist->type] ?? 'ARTISTE') }}
+                                    </span>
+
+                                    <span>
+                                        {{ $artist->city ?: 'INDÉPENDANT' }}
+                                    </span>
+                                </div>
+
+                                <h3>
+                                    <a href="{{ route('artistes.show', $artist->slug) }}">
+                                        {{ $artist->name }}
+                                    </a>
+                                </h3>
+
+                                @if ($artist->subtitle)
+                                    <p>{{ $artist->subtitle }}</p>
+                                @elseif ($artist->biography)
+                                    <p>{{ \Illuminate\Support\Str::limit(strip_tags($artist->biography), 150) }}</p>
+                                @else
+                                    <p>Découvre l'univers et la démarche de cet artiste indépendant.</p>
+                                @endif
+
+                                <a href="{{ route('artistes.show', $artist->slug) }}" class="ind-art-profile-button">
+                                    DÉCOUVRIR SON UNIVERS
+                                    <i class="bi bi-arrow-up-right"></i>
+                                </a>
+
+                            </div>
+
+                        </article>
+                    @endforeach
+
+                </div>
+            @else
+                <div class="ind-art-empty">
+                    <span>✳</span>
+                    <h3>LES PREMIERS CRÉATEURS ARRIVENT.</h3>
+                    <p>
+                        Les profils des artistes indépendants seront affichés ici
+                        dès leur publication.
+                    </p>
+                </div>
+
+            @endif
+
+            <div class="ind-art-gallery-footer">
+                <span>{{ $artistsCount }} ARTISTE(S) PUBLIÉ(S)</span>
+
+                <a href="{{ route('artistes.index') }}">
+                    EXPLORER LE RÉPERTOIRE
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
             </div>
+
         </section>
 
         {{-- DISCIPLINES --}}
@@ -1198,6 +1234,137 @@
                 animation-duration: .01ms !important;
                 animation-iteration-count: 1 !important;
                 transition-duration: .01ms !important;
+            }
+        }
+
+        /* =========================================
+   ARTISTES DYNAMIQUES
+========================================= */
+
+        .ind-art-profile-link {
+            display: block;
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .ind-art-dynamic-photo {
+            position: relative;
+        }
+
+        .ind-art-dynamic-photo img {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform .5s ease;
+        }
+
+        .ind-art-dynamic-photo>span,
+        .ind-art-dynamic-photo>.ind-art-photo-shape {
+            z-index: 1;
+        }
+
+        .ind-art-card:hover .ind-art-dynamic-photo img {
+            transform: scale(1.05);
+        }
+
+        .ind-art-featured-stamp {
+            position: absolute;
+            right: 15px;
+            bottom: 55px;
+            padding: 8px 12px;
+            background: var(--art-red);
+            color: white;
+            font-family: var(--ind-display, sans-serif);
+            font-size: .7rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            transform: rotate(-5deg);
+        }
+
+        .ind-art-card h3 a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .ind-art-card h3 a:hover {
+            color: var(--art-red);
+        }
+
+        .ind-art-profile-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-top: 12px;
+            color: var(--art-red);
+            font-family: var(--ind-display, sans-serif);
+            font-size: .75rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-decoration: none;
+        }
+
+        .ind-art-profile-button:hover {
+            color: white;
+        }
+
+        .ind-art-empty {
+            max-width: 1250px;
+            margin: auto;
+            padding: 65px 25px;
+            border: 2px dashed #777;
+            text-align: center;
+        }
+
+        .ind-art-empty>span {
+            color: var(--art-red);
+            font-size: 3rem;
+        }
+
+        .ind-art-empty h3 {
+            margin: 15px 0;
+            font-family: var(--ind-display, sans-serif);
+            font-size: 2rem;
+            font-weight: 900;
+        }
+
+        .ind-art-empty p {
+            color: #aaa69d;
+        }
+
+        .ind-art-gallery-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            max-width: 1250px;
+            margin: 55px auto 0;
+            padding-top: 20px;
+            border-top: 1px solid #555;
+            font-family: var(--ind-display, sans-serif);
+            font-size: .75rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .ind-art-gallery-footer a {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--art-red);
+            text-decoration: none;
+        }
+
+        .ind-art-gallery-footer a:hover {
+            color: white;
+        }
+
+        @media (max-width: 575px) {
+            .ind-art-gallery-footer {
+                align-items: flex-start;
+                flex-direction: column;
             }
         }
     </style>

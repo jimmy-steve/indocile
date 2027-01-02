@@ -230,7 +230,7 @@
             display: inline-flex;
             align-items: center;
             gap: 10px;
-            color: #171717;
+            color: var(--ind-red);
             text-decoration: none;
             font-size: .78rem;
             font-weight: 800;

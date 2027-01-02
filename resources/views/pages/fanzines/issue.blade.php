@@ -288,7 +288,7 @@
         }
 
         .fz-reader-back {
-            color: #171717;
+            color: var(--ind-red);
             text-decoration: none;
             font-size: .75rem;
             font-weight: 900;

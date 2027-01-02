@@ -61,11 +61,12 @@
         {{-- INDEX STRIP --}}
         <section class="rp-index-strip">
             <span>INDEX INDÉPENDANT</span>
-            <span>01 — LIEUX</span>
-            <span>02 — COLLECTIFS</span>
-            <span>03 — LABELS</span>
-            <span>04 — MÉDIAS</span>
-            <span>05 — RESSOURCES</span>
+
+            <span>{{ $entriesCount }} FICHES PUBLIÉES</span>
+
+            <span>{{ $categoriesCount }} CATÉGORIES ACTIVES</span>
+
+            <span>INDEX OUVERT / 24—7</span>
         </section>
 
         {{-- INTRO --}}
@@ -95,7 +96,7 @@
         </section>
 
         {{-- CATEGORIES --}}
-        <section class="rp-categories">
+        {{-- <section class="rp-categories">
             <div class="rp-section-tag">02 / CLASSIFICATION</div>
 
             <div class="rp-category-heading">
@@ -138,10 +139,58 @@
                 </a>
 
             </div>
+        </section> --}}
+        {{-- CATEGORIES --}}
+        <section class="rp-categories">
+
+            <div class="rp-section-tag">02 / CLASSIFICATION</div>
+
+            <div class="rp-category-heading">
+                <h2>CHOISIS<br>TA <span>PORTE.</span></h2>
+
+                <span class="rp-category-aside">
+                    {{ $categoriesCount }} UNIVERS / CATÉGORIES
+                </span>
+            </div>
+
+            <div class="rp-category-grid">
+
+                @forelse ($categories as $index => $category)
+                    <a href="{{ route('repertoire', ['category' => $category->slug]) }}"
+                        class="rp-category {{ ['rp-cat-red', 'rp-cat-paper', 'rp-cat-dark', 'rp-cat-outline'][$index % 4] }}">
+
+                        <span class="rp-cat-number">
+                            {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}
+                        </span>
+
+                        <i class="bi {{ $category->icon ?: 'bi-folder2-open' }}"></i>
+
+                        <strong>{{ $category->name }}</strong>
+
+                        <small>
+                            {{ $category->published_entries_count }}
+                            {{ $category->published_entries_count > 1 ? 'fiches' : 'fiche' }}
+                        </small>
+
+                        <span class="rp-cat-enter">EXPLORER ↗</span>
+
+                    </a>
+
+                @empty
+
+                    <div class="rp-empty-state">
+                        <i class="bi bi-folder-x"></i>
+                        <h3>AUCUNE CATÉGORIE DISPONIBLE</h3>
+                        <p>Les catégories du répertoire seront bientôt publiées.</p>
+                    </div>
+                @endforelse
+
+            </div>
+
         </section>
 
         {{-- INDEX VISUEL --}}
-        <section class="rp-directory">
+        {{-- <section class="rp-directory">
             <div class="rp-directory-heading">
                 <div>
                     <div class="rp-section-tag">03 / L'INDEX</div>
@@ -213,6 +262,158 @@
                 NOTE : ces entrées sont des portes éditoriales de démonstration.
                 Les fiches réelles pourront être ajoutées et vérifiées dans l'administration.
             </p>
+        </section> --}}
+        {{-- INDEX VISUEL --}}
+        <section class="rp-directory" id="fiches">
+
+            <div class="rp-directory-heading">
+
+                <div>
+                    <div class="rp-section-tag">03 / L'INDEX</div>
+                    <h2>LES PISTES<br><span>À SUIVRE.</span></h2>
+                </div>
+
+                <div class="rp-index-stamp">
+                    INDEX<br>OUVERT<br>24/7
+                </div>
+
+            </div>
+
+            {{-- RECHERCHE ET FILTRES --}}
+            <form action="{{ route('repertoire') }}" method="GET" class="rp-filter-form">
+
+                <div class="rp-search-field">
+                    <i class="bi bi-search"></i>
+
+                    <input type="search" name="q" value="{{ $search }}"
+                        placeholder="RECHERCHER UN LIEU, UN COLLECTIF, UN PROJET...">
+                </div>
+
+                <div class="rp-filter-select">
+
+                    <select name="category" aria-label="Filtrer par catégorie">
+                        <option value="">TOUTES LES CATÉGORIES</option>
+
+                        @foreach ($categories as $category)
+                            <option value="{{ $category->slug }}" @selected($categorySlug === $category->slug)>
+                                {{ $category->name }}
+                            </option>
+                        @endforeach
+
+                    </select>
+
+                </div>
+
+                <button type="submit" class="rp-filter-button">
+                    FILTRER <i class="bi bi-arrow-right"></i>
+                </button>
+
+                @if ($search || $categorySlug)
+                    <a href="{{ route('repertoire') }}" class="rp-filter-reset">
+                        EFFACER LES FILTRES
+                    </a>
+                @endif
+
+            </form>
+
+            {{-- RÉSULTATS --}}
+            <div class="rp-results-heading">
+                <span>
+                    {{ $entries->total() }}
+                    {{ $entries->total() > 1 ? 'RÉSULTATS' : 'RÉSULTAT' }}
+                </span>
+
+                <span>FICHES PUBLIQUES / INDOCILE</span>
+            </div>
+
+            <div class="rp-directory-list">
+
+                @forelse ($entries as $index => $entry)
+                    <article class="rp-entry">
+
+                        <div class="rp-entry-id">
+                            {{ str_pad(($entries->firstItem() ?? 1) + $index, 3, '0', STR_PAD_LEFT) }}
+                        </div>
+
+                        <div class="rp-entry-icon">
+
+                            @if ($entry->logo)
+                                <img src="{{ Storage::url($entry->logo) }}" alt="{{ $entry->name }}" loading="lazy">
+                            @else
+                                <i class="bi bi-building"></i>
+                            @endif
+
+                        </div>
+
+                        <div class="rp-entry-main">
+
+                            <span>
+                                {{ $entry->categories->pluck('name')->join(' / ') ?: 'ENTRÉE INDÉPENDANTE' }}
+                            </span>
+
+                            <h3>{{ $entry->name }}</h3>
+
+                            @if ($entry->subtitle)
+                                <p>{{ $entry->subtitle }}</p>
+                            @elseif ($entry->city)
+                                <p>{{ $entry->city }}{{ $entry->region ? ', ' . $entry->region : '' }}</p>
+                            @else
+                                <p>{{ Str::limit(strip_tags($entry->description), 140) }}</p>
+                            @endif
+
+                        </div>
+
+                        @if ($entry->is_featured)
+                            <div class="rp-entry-status rp-entry-featured">
+                                <i class="bi bi-star-fill"></i> À DÉCOUVRIR
+                            </div>
+                        @else
+                            <div class="rp-entry-status">
+                                INDEXÉE
+                            </div>
+                        @endif
+
+                        @if ($entry->website)
+                            <a href="{{ $entry->website }}" target="_blank" rel="noopener noreferrer"
+                                aria-label="Visiter le site de {{ $entry->name }}">
+                                <i class="bi bi-arrow-up-right"></i>
+                            </a>
+                        @else
+                            <span class="rp-entry-no-link" aria-label="Aucun site Web renseigné">
+                                <i class="bi bi-arrow-right"></i>
+                            </span>
+                        @endif
+
+                    </article>
+
+                @empty
+
+                    <div class="rp-empty-state">
+                        <i class="bi bi-search"></i>
+
+                        <h3>AUCUNE PISTE TROUVÉE.</h3>
+
+                        <p>
+                            Aucune fiche ne correspond à ta recherche.
+                            Essaie un autre terme ou explore une autre catégorie.
+                        </p>
+
+                        <a href="{{ route('repertoire') }}" class="rp-button rp-button-dark">
+                            VOIR TOUT LE RÉPERTOIRE
+                            <i class="bi bi-arrow-up-right"></i>
+                        </a>
+                    </div>
+                @endforelse
+
+            </div>
+
+            {{-- PAGINATION --}}
+            @if ($entries->hasPages())
+                <div class="rp-pagination">
+                    {{ $entries->links() }}
+                </div>
+            @endif
+
         </section>
 
         {{-- MANIFESTE --}}

@@ -5,6 +5,9 @@ use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicPageController;
+use App\Http\Controllers\PublicArticleController;
+use App\Http\Controllers\PublicArtistController;
+use App\Http\Controllers\PublicEventController;
 use App\Http\Controllers\MemberDashboardController;
 
 // Contrôleurs publics
@@ -55,8 +58,16 @@ Route::controller(PublicPageController::class)->group(function () {
 
     Route::get('/', 'home')->name('home');
     Route::get('/culture', 'culture')->name('culture');
+
+    Route::get('/articles', [PublicArticleController::class, 'index'])
+        ->name('articles.index');
+
+    Route::get('/articles/{article:slug}', [PublicArticleController::class, 'show'])
+        ->name('articles.show');
+
     Route::get('/musique', 'musique')->name('musique');
     Route::get('/artistes', 'artistes')->name('artistes');
+
 
     Route::get('/fanzines', 'fanzines')->name('fanzines');
     Route::get('/fanzines/{fanzine:slug}', [PublicPageController::class, 'showFanzine'])
@@ -65,8 +76,28 @@ Route::controller(PublicPageController::class)->group(function () {
         ->name('fanzines.issues.show');
 
     Route::get('/repertoire', 'repertoire')->name('repertoire');
+
     Route::get('/recherche', 'search')->name('search');
 });
+
+Route::controller(PublicArtistController::class)->group(function () {
+    Route::get('/artistes/tous', 'index')->name('artistes.index');
+
+    Route::get('/artistes/{artist:slug}', 'show')
+        ->name('artistes.show');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Agenda public
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/agenda', [PublicEventController::class, 'index'])
+    ->name('agenda.index');
+
+Route::get('/agenda/{event:slug}', [PublicEventController::class, 'show'])
+    ->name('agenda.show');
 
 /*
 |--------------------------------------------------------------------------
